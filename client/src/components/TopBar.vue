@@ -1,7 +1,7 @@
 <template>
   <header class="topbar-shell no-print">
     <div class="topbar-inner glass-bar">
-      <!-- Left: Sidebar toggle + Brand + Breadcrumb -->
+      <!-- Left: Sidebar toggle + Brand + Optional Breadcrumb -->
       <div class="topbar-left">
         <button
           type="button"
@@ -21,12 +21,12 @@
           <span class="brand-emblem" aria-hidden="true">
             <img :src="logoIcon" alt="" class="brand-logo-img" />
           </span>
-          <span class="brand-name">Vellum <span class="brand-md">MD</span></span>
+          <span class="brand-name hide-xs">Vellum <span class="brand-md">MD</span></span>
         </div>
 
-        <span class="topbar-sep" aria-hidden="true"></span>
+        <span class="topbar-sep hide-lg" aria-hidden="true"></span>
 
-        <div class="breadcrumb" :title="activePath || 'No file selected'">
+        <div class="breadcrumb hide-lg" :title="activePath || 'No file selected'">
           <template v-if="pathSegments.length">
             <span
               v-for="(seg, idx) in pathSegments"
@@ -43,7 +43,7 @@
 
         <span
           v-if="activePath"
-          class="save-pill"
+          class="save-pill hide-md"
           :class="{ 'is-dirty': isDirty, 'is-saving': saving }"
           :title="saving ? 'Saving changes' : isDirty ? 'Unsaved changes' : 'All changes saved'"
         >
@@ -52,7 +52,7 @@
         </span>
       </div>
 
-      <!-- Center: View Mode Liquid Glass Segmented Control -->
+      <!-- Center: View Mode Segmented Control (Write | Split | Read) -->
       <div class="topbar-center">
         <div class="glass-segmented" role="tablist" aria-label="Editor view mode">
           <button
@@ -70,12 +70,13 @@
         </div>
       </div>
 
-      <!-- Right: Search, Auto-Save, Save, Import, Export, Print, Outline -->
+      <!-- Right: Compact Primary Controls + Organized Vellum Actions Menu -->
       <div class="topbar-right">
         <button
           type="button"
           class="glass-btn search-trigger"
           title="Search workspace (⌘K)"
+          aria-label="Search workspace"
           @click="$emit('open-search')"
         >
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
@@ -88,18 +89,7 @@
 
         <button
           type="button"
-          class="glass-btn autosave-toggle hide-md"
-          :class="{ 'is-on': autoSave }"
-          :title="autoSave ? 'Auto-save enabled (click to pause)' : 'Auto-save paused (click to enable)'"
-          @click="$emit('toggle-autosave')"
-        >
-          <span class="auto-dot"></span>
-          Auto
-        </button>
-
-        <button
-          type="button"
-          class="glass-btn"
+          class="glass-btn save-btn"
           :class="{ 'glass-btn-gold': isDirty }"
           :disabled="!activePath || (!isDirty && !saving)"
           title="Save document (⌘S)"
@@ -109,118 +99,8 @@
         </button>
 
         <button
-          v-if="localRepoAvailable"
           type="button"
-          class="glass-btn drive-trigger"
-          :class="{ 'is-connected': localRepoConnected, 'is-syncing': localRepoSyncing }"
-          :title="localRepoConnected ? 'Local repo linked (read-only) — click to pull latest' : 'Pull from local repository (read-only, localhost only)'"
-          aria-label="Local repository read-only sync"
-          @click="$emit('open-local-sync')"
-        >
-          <span v-if="localRepoConnected" class="drive-dot"></span>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 4.3A1.4 1.4 0 013.4 2.9h2.8l1.3 1.5h5.1A1.4 1.4 0 0114 5.8v6.2a1.4 1.4 0 01-1.4 1.4H3.4A1.4 1.4 0 012 12V4.3z" />
-            <path d="M6.5 9.2L8 10.7l1.5-1.5" />
-            <line x1="8" y1="7.2" x2="8" y2="10.7" />
-          </svg>
-          <span class="hide-md">{{ localRepoSyncing ? 'Pulling…' : 'Local' }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="glass-btn drive-trigger"
-          :class="{ 'is-connected': driveConnected, 'is-syncing': driveSyncing }"
-          :title="driveConnected ? 'Google Drive connected — click to sync or manage' : 'Sync with Google Drive'"
-          aria-label="Google Drive sync"
-          @click="$emit('open-drive-sync')"
-        >
-          <span v-if="driveConnected" class="drive-dot"></span>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4.2 12.5h7.9a2.4 2.4 0 00.3-4.8A3.8 3.8 0 005 6.8a2.8 2.8 0 00-.8 5.7z" />
-          </svg>
-          <span class="hide-md">{{ driveSyncing ? 'Syncing…' : 'Drive' }}</span>
-        </button>
-
-        <span class="topbar-sep hide-sm" aria-hidden="true"></span>
-
-        <button
-          type="button"
-          class="glass-btn"
-          title="Upload .md file(s)"
-          aria-label="Upload markdown file"
-          @click="$emit('import-file')"
-        >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8 10V2.5" />
-            <path d="M5.2 5.3L8 2.5l2.8 2.8" />
-            <path d="M2.5 11.5v1.3a1.2 1.2 0 001.2 1.2h8.6a1.2 1.2 0 001.2-1.2v-1.3" />
-          </svg>
-          <span class="hide-md">Upload</span>
-        </button>
-
-        <button
-          type="button"
-          class="glass-btn glass-btn-icon"
-          :disabled="!activePath"
-          title="Download .md file"
-          aria-label="Download Markdown file"
-          @click="$emit('export-md')"
-        >
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8 2.5v7.5" />
-            <path d="M5.2 7.2L8 10l2.8-2.8" />
-            <path d="M2.5 11.5v1.3a1.2 1.2 0 001.2 1.2h8.6a1.2 1.2 0 001.2-1.2v-1.3" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          class="glass-btn glass-btn-icon"
-          :disabled="!activePath"
-          title="Export as HTML"
-          aria-label="Export document as HTML"
-          @click="$emit('export-html')"
-        >
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5.3 5L2.4 8l2.9 3" />
-            <path d="M10.7 5l2.9 3-2.9 3" />
-            <path d="M9.1 3.6L6.9 12.4" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          class="glass-btn glass-btn-icon"
-          :disabled="!activePath"
-          title="Print / Save as PDF"
-          aria-label="Print or save as PDF"
-          @click="$emit('print-doc')"
-        >
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4.5 6V2.5h7V6" />
-            <rect x="2.2" y="6" width="11.6" height="5.2" rx="1.4" />
-            <path d="M4.5 9.5h7v4h-7z" fill="rgba(250,244,228,0.92)" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          class="glass-btn glass-btn-icon update-trigger"
-          :class="{ 'has-update': appUpdateAvailable }"
-          :title="appUpdateAvailable ? 'Update available — click to update Vellum MD' : 'Check for Vellum MD updates'"
-          aria-label="Check for application updates"
-          @click="$emit('open-updates')"
-        >
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13.3 8a5.3 5.3 0 11-1.3-3.5" />
-            <path d="M13.3 2.5v2.7h-2.7" />
-          </svg>
-          <span v-if="appUpdateAvailable" class="update-badge-dot" aria-hidden="true"></span>
-        </button>
-
-        <button
-          type="button"
-          class="glass-btn glass-btn-icon"
+          class="glass-btn glass-btn-icon hide-xxs"
           :class="{ 'is-active': tocOpen }"
           title="Toggle outline (TOC)"
           aria-label="Toggle table of contents"
@@ -232,13 +112,201 @@
             <line x1="4.5" y1="12" x2="11" y2="12" />
           </svg>
         </button>
+
+        <!-- Overflow / Tools Menu -->
+        <div ref="menuWrapRef" class="menu-anchor">
+          <button
+            type="button"
+            class="glass-btn glass-btn-icon menu-trigger"
+            :class="{ 'is-active': menuOpen }"
+            :aria-expanded="menuOpen"
+            aria-haspopup="menu"
+            title="Sync, Import/Export & App Menu"
+            aria-label="More actions menu"
+            @click="menuOpen = !menuOpen"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <circle cx="3.5" cy="8" r="1.25" />
+              <circle cx="8" cy="8" r="1.25" />
+              <circle cx="12.5" cy="8" r="1.25" />
+            </svg>
+            <span
+              v-if="appUpdateAvailable || localRepoConnected || driveConnected"
+              class="menu-status-dot"
+              :class="appUpdateAvailable ? 'is-update' : 'is-synced'"
+              aria-hidden="true"
+            ></span>
+          </button>
+
+          <Transition name="vellum-menu">
+            <div v-if="menuOpen" class="vellum-dropdown" role="menu">
+              <!-- Sync & Storage -->
+              <div class="menu-group">
+                <div class="menu-group-label">Sync &amp; Storage</div>
+
+                <button
+                  v-if="localRepoAvailable"
+                  type="button"
+                  role="menuitem"
+                  class="menu-item"
+                  @click="runAction('open-local-sync')"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 4.3A1.4 1.4 0 013.4 2.9h2.8l1.3 1.5h5.1A1.4 1.4 0 0114 5.8v6.2a1.4 1.4 0 01-1.4 1.4H3.4A1.4 1.4 0 012 12V4.3z" />
+                    <path d="M6.5 9.2L8 10.7l1.5-1.5" />
+                    <line x1="8" y1="7.2" x2="8" y2="10.7" />
+                  </svg>
+                  <span class="menu-item-label">Local Repo Sync</span>
+                  <span class="menu-pill" :class="{ 'is-green': localRepoConnected }">
+                    {{ localRepoSyncing ? 'Pulling…' : localRepoConnected ? 'Linked' : 'Read-Only' }}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="menu-item"
+                  @click="runAction('open-drive-sync')"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4.2 12.5h7.9a2.4 2.4 0 00.3-4.8A3.8 3.8 0 005 6.8a2.8 2.8 0 00-.8 5.7z" />
+                  </svg>
+                  <span class="menu-item-label">Google Drive Sync</span>
+                  <span class="menu-pill" :class="{ 'is-green': driveConnected }">
+                    {{ driveSyncing ? 'Syncing…' : driveConnected ? 'Connected' : 'Off' }}
+                  </span>
+                </button>
+              </div>
+
+              <div class="menu-divider"></div>
+
+              <!-- File & Export -->
+              <div class="menu-group">
+                <div class="menu-group-label">Document</div>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="menu-item"
+                  @click="runAction('import-file')"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 10V2.5" />
+                    <path d="M5.2 5.3L8 2.5l2.8 2.8" />
+                    <path d="M2.5 11.5v1.3a1.2 1.2 0 001.2 1.2h8.6a1.2 1.2 0 001.2-1.2v-1.3" />
+                  </svg>
+                  <span class="menu-item-label">Upload .md file(s)</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="menu-item"
+                  :disabled="!activePath"
+                  @click="runAction('export-md')"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 2.5v7.5" />
+                    <path d="M5.2 7.2L8 10l2.8-2.8" />
+                    <path d="M2.5 11.5v1.3a1.2 1.2 0 001.2 1.2h8.6a1.2 1.2 0 001.2-1.2v-1.3" />
+                  </svg>
+                  <span class="menu-item-label">Download .md</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="menu-item"
+                  :disabled="!activePath"
+                  @click="runAction('export-html')"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5.3 5L2.4 8l2.9 3" />
+                    <path d="M10.7 5l2.9 3-2.9 3" />
+                    <path d="M9.1 3.6L6.9 12.4" />
+                  </svg>
+                  <span class="menu-item-label">Export as HTML</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="menu-item"
+                  :disabled="!activePath"
+                  @click="runAction('print-doc')"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4.5 6V2.5h7V6" />
+                    <rect x="2.2" y="6" width="11.6" height="5.2" rx="1.4" />
+                    <path d="M4.5 9.5h7v4h-7z" fill="rgba(250,244,228,0.92)" />
+                  </svg>
+                  <span class="menu-item-label">Print / Save as PDF</span>
+                </button>
+              </div>
+
+              <div class="menu-divider"></div>
+
+              <!-- Preferences & App -->
+              <div class="menu-group">
+                <div class="menu-group-label">Preferences &amp; App</div>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="menu-item show-xxs-only"
+                  @click="runAction('toggle-toc')"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round">
+                    <line x1="2.5" y1="4" x2="13.5" y2="4" />
+                    <line x1="4.5" y1="8" x2="13.5" y2="8" />
+                    <line x1="4.5" y1="12" x2="11" y2="12" />
+                  </svg>
+                  <span class="menu-item-label">Outline (TOC)</span>
+                  <span class="menu-pill" :class="{ 'is-green': tocOpen }">
+                    {{ tocOpen ? 'Open' : 'Hidden' }}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="menu-item"
+                  @click="runAction('toggle-autosave', false)"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="8" r="5.5" />
+                    <path d="M5.6 8.2l1.6 1.6 3.2-3.4" />
+                  </svg>
+                  <span class="menu-item-label">Auto-Save</span>
+                  <span class="menu-pill" :class="{ 'is-green': autoSave }">
+                    {{ autoSave ? 'On' : 'Paused' }}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="menu-item"
+                  @click="runAction('open-updates')"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13.3 8a5.3 5.3 0 11-1.3-3.5" />
+                    <path d="M13.3 2.5v2.7h-2.7" />
+                  </svg>
+                  <span class="menu-item-label">Check for Updates</span>
+                  <span v-if="appUpdateAvailable" class="menu-pill is-amber">Update</span>
+                </button>
+              </div>
+            </div>
+          </Transition>
+        </div>
       </div>
     </div>
   </header>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import logoIcon from '@/assets/icon.webp';
 
 const props = defineProps({
@@ -257,7 +325,7 @@ const props = defineProps({
   appUpdateAvailable: { type: Boolean, default: false }
 });
 
-defineEmits([
+const emit = defineEmits([
   'update:mode',
   'toggle-sidebar',
   'toggle-toc',
@@ -279,23 +347,56 @@ const modes = [
   { value: 'read', label: 'Read' }
 ];
 
+const menuOpen = ref(false);
+const menuWrapRef = ref(null);
+
 const pathSegments = computed(() => (props.activePath ? props.activePath.split('/') : []));
+
+function runAction(eventName, closeAfter = true) {
+  emit(eventName);
+  if (closeAfter) {
+    menuOpen.value = false;
+  }
+}
+
+function onDocumentClick(event) {
+  if (!menuOpen.value) return;
+  if (menuWrapRef.value && !menuWrapRef.value.contains(event.target)) {
+    menuOpen.value = false;
+  }
+}
+
+function onDocumentKeydown(event) {
+  if (menuOpen.value && event.key === 'Escape') {
+    menuOpen.value = false;
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('mousedown', onDocumentClick);
+  document.addEventListener('keydown', onDocumentKeydown);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('mousedown', onDocumentClick);
+  document.removeEventListener('keydown', onDocumentKeydown);
+});
 </script>
 
 <style scoped>
 .topbar-shell {
   padding: 12px 16px 8px;
   flex: 0 0 auto;
-  z-index: 20;
+  z-index: 30;
 }
 
 .topbar-inner {
-  height: 58px;
-  padding: 0 14px;
+  height: 56px;
+  padding: 0 12px;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .topbar-left,
@@ -313,6 +414,7 @@ const pathSegments = computed(() => (props.activePath ? props.activePath.split('
 .topbar-center {
   display: flex;
   justify-content: center;
+  flex: 0 0 auto;
 }
 
 .brand-mark {
@@ -324,8 +426,8 @@ const pathSegments = computed(() => (props.activePath ? props.activePath.split('
 }
 
 .brand-emblem {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   overflow: hidden;
   display: inline-flex;
@@ -348,15 +450,16 @@ const pathSegments = computed(() => (props.activePath ? props.activePath.split('
 
 .brand-name {
   font-family: var(--font-serif);
-  font-size: 18px;
+  font-size: 17.5px;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--ink-primary);
+  white-space: nowrap;
 }
 
 .brand-md {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--gold-700);
@@ -448,80 +551,228 @@ const pathSegments = computed(() => (props.activePath ? props.activePath.split('
   border: 1px solid rgba(138, 101, 42, 0.22);
 }
 
-.autosave-toggle {
-  font-size: 12px;
-  padding: 0 10px;
-  color: var(--ink-muted);
+/* Overflow Menu & Parchment Dropdown */
+.menu-anchor {
+  position: relative;
+  flex: 0 0 auto;
 }
 
-.autosave-toggle.is-on {
-  color: var(--gold-700);
-  border-color: rgba(176, 134, 52, 0.3);
-}
-
-.auto-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ink-subtle);
-}
-
-.autosave-toggle.is-on .auto-dot {
-  background: var(--gold-400);
-}
-
-.drive-trigger.is-connected {
-  border-color: rgba(59, 106, 71, 0.38);
-  color: var(--gold-700);
-}
-
-.drive-trigger.is-syncing {
-  border-color: rgba(147, 106, 27, 0.5);
-  color: var(--gold-700);
-}
-
-.drive-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--status-saved);
-  box-shadow: 0 0 5px rgba(59, 106, 71, 0.45);
-}
-
-.update-trigger {
+.menu-trigger {
   position: relative;
 }
 
-.update-trigger.has-update {
-  color: var(--gold-700);
-}
-
-.update-badge-dot {
+.menu-status-dot {
   position: absolute;
   top: 5px;
   right: 5px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--status-dirty);
   border: 1.5px solid #f4ead3;
+}
+
+.menu-status-dot.is-synced {
+  background: var(--status-saved);
+}
+
+.menu-status-dot.is-update {
+  background: var(--status-dirty);
   box-shadow: 0 0 6px rgba(168, 107, 24, 0.6);
 }
 
-@media (max-width: 1080px) {
+.vellum-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 248px;
+  max-width: calc(100vw - 24px);
+  padding: 7px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 252, 244, 0.92) 0%, transparent 65%),
+    linear-gradient(180deg, #faf3e4 0%, #efe2c6 100%);
+  border: 1px solid rgba(138, 101, 42, 0.36);
+  box-shadow:
+    0 18px 44px rgba(48, 33, 12, 0.24),
+    0 2px 8px rgba(48, 33, 12, 0.12),
+    inset 0 1px 0 rgba(255, 252, 244, 0.9);
+  z-index: 50;
+}
+
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menu-group-label {
+  padding: 4px 9px 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--gold-600);
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 6px 6px;
+  background: var(--glass-divider);
+}
+
+.menu-item {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.menu-item svg {
+  color: var(--gold-600);
+  flex: 0 0 auto;
+}
+
+.menu-item:hover:not(:disabled) {
+  background: rgba(178, 135, 46, 0.15);
+  border-color: rgba(138, 101, 42, 0.24);
+  color: var(--gold-700);
+}
+
+.menu-item:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.menu-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(138, 101, 42, 0.12);
+  color: var(--ink-muted);
+  flex: 0 0 auto;
+}
+
+.menu-pill.is-green {
+  background: rgba(59, 106, 71, 0.14);
+  color: var(--status-saved);
+}
+
+.menu-pill.is-amber {
+  background: rgba(168, 107, 24, 0.18);
+  color: var(--status-dirty);
+}
+
+/* Dropdown transition */
+.vellum-menu-enter-active,
+.vellum-menu-leave-active {
+  transition: opacity 150ms var(--ease-fluid), transform 150ms var(--ease-fluid);
+  transform-origin: top right;
+}
+
+.vellum-menu-enter-from,
+.vellum-menu-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+}
+
+/* Progressive Responsive Breakpoints — Zero Overlap at Any Screen Size */
+@media (max-width: 1180px) {
+  .hide-lg {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
   .hide-md {
     display: none;
   }
 }
 
-@media (max-width: 820px) {
-  .hide-sm,
-  .breadcrumb,
-  .save-pill {
-    display: none;
+@media (max-width: 760px) {
+  .topbar-shell {
+    padding: 8px 10px 6px;
   }
   .topbar-inner {
+    height: 52px;
+    padding: 0 10px;
     grid-template-columns: auto 1fr auto;
+    gap: 6px;
+  }
+  .hide-sm {
+    display: none;
+  }
+  .search-trigger {
+    width: 32px;
+    padding: 0;
+  }
+  .save-btn {
+    padding: 0 10px;
+  }
+}
+
+.show-xxs-only {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .hide-xs {
+    display: none;
+  }
+  .brand-emblem {
+    width: 30px;
+    height: 30px;
+  }
+  .topbar-left,
+  .topbar-right {
+    gap: 4px;
+  }
+  .topbar-center :deep(.glass-segmented-btn) {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-shell {
+    padding: 8px 8px 6px;
+  }
+  .topbar-inner {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .hide-xxs {
+    display: none;
+  }
+  .show-xxs-only {
+    display: flex;
+  }
+  .topbar-center :deep(.glass-segmented-btn) {
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+  .save-btn {
+    padding: 0 8px;
+    font-size: 12px;
   }
 }
 </style>

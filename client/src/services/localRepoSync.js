@@ -18,6 +18,7 @@ const IGNORED_DIRS = new Set([
 ]);
 
 const AUTO_REFRESH_KEY = 'vellum_local_repo_auto_refresh';
+const BRIDGE_DIR_KEY = 'vellum_local_repo_bridge_dir';
 const META_HANDLE_KEY = 'localRepoHandle';
 const META_LAST_SYNC_KEY = 'lastLocalRepoSyncAt';
 
@@ -47,6 +48,25 @@ export function setAutoRefreshOnFocusPref(enabled) {
   }
 }
 
+export function getSavedBridgeDir() {
+  try {
+    return (localStorage.getItem(BRIDGE_DIR_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function setSavedBridgeDir(dirPath) {
+  const cleaned = String(dirPath || '').trim();
+  try {
+    if (cleaned) localStorage.setItem(BRIDGE_DIR_KEY, cleaned);
+    else localStorage.removeItem(BRIDGE_DIR_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  return cleaned;
+}
+
 export async function getLastLocalSyncAt() {
   return (await browserStorage.getMeta(META_LAST_SYNC_KEY)) || null;
 }
@@ -68,7 +88,7 @@ export async function clearSavedDirectoryHandle() {
   await browserStorage.setMeta(META_HANDLE_KEY, null);
 }
 
-// Strictly read-only permission checks — never requests write access to local repos
+// Strictly read-only permission checks — fallback only when Vite Dev Bridge is unavailable
 export async function queryHandleReadPermission(handle) {
   if (!handle?.queryPermission) return 'prompt';
   try {
@@ -86,7 +106,7 @@ export async function requestHandleReadPermission(handle) {
 
 export async function pickLocalRepoDirectoryReadOnly() {
   if (!supportsDirectoryPicker()) {
-    throw new Error('This browser does not support folder selection (use Chrome, Edge, Arc, or Dev Bridge).');
+    throw new Error('This browser does not support folder selection.');
   }
   const handle = await window.showDirectoryPicker({
     id: 'vellum-local-repo-ro',
@@ -96,7 +116,7 @@ export async function pickLocalRepoDirectoryReadOnly() {
   return handle;
 }
 
-// --- File System Access API Read-Only Scanner ---
+// --- File System Access API Read-Only Scanner (Fallback) ---
 
 async function scanDirectoryHandle(rootHandle) {
   const files = new Map();
@@ -143,21 +163,23 @@ async function readHandleText(entry) {
   return fileObj.text();
 }
 
-// --- Vite Dev-Only Read-Only Bridge Adapter ---
+// --- Vite Dev-Only Read-Only Bridge Adapter (Primary on Localhost — Zero Browser Alerts!) ---
 
 export async function probeDevBridge() {
   if (!isLocalRuntime()) return { available: false };
   try {
     const res = await fetch(`${BRIDGE_BASE}/status`, {
       headers: BRIDGE_HEADER,
-      credentials: 'same-origin'
+      credentials: 'same-origin',
+      cache: 'no-store'
     });
     if (!res.ok) return { available: false };
     const data = await res.json();
     return {
       available: Boolean(data?.available),
       repoName: data?.repoName || 'documents',
-      repoPath: data?.repoPath || ''
+      repoPath: data?.repoPath || '',
+      homeDir: data?.homeDir || ''
     };
   } catch {
     return { available: false };
@@ -168,7 +190,8 @@ async function bridgeGet(endpoint) {
   const res = await fetch(`${BRIDGE_BASE}${endpoint}`, {
     method: 'GET',
     headers: BRIDGE_HEADER,
-    credentials: 'same-origin'
+    credentials: 'same-origin',
+    cache: 'no-store'
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -177,8 +200,18 @@ async function bridgeGet(endpoint) {
   return data;
 }
 
-async function scanDevBridge() {
-  const data = await bridgeGet('/list');
+export async function browseLocalDirectories(targetDir = '') {
+  const q = new URLSearchParams();
+  if (targetDir) q.set('dir', targetDir);
+  const suffix = q.toString() ? `?${q.toString()}` : '';
+  return bridgeGet(`/browse${suffix}`);
+}
+
+async function scanDevBridge(dirPath = '') {
+  const q = new URLSearchParams();
+  if (dirPath) q.set('dir', dirPath);
+  const suffix = q.toString() ? `?${q.toString()}` : '';
+  const data = await bridgeGet(`/list${suffix}`);
   const map = new Map();
   for (const item of data.files || []) {
     try {
@@ -196,8 +229,9 @@ async function scanDevBridge() {
   return map;
 }
 
-async function readDevBridgeText(relPath) {
+async function readDevBridgeText(relPath, dirPath = '') {
   const q = new URLSearchParams({ path: relPath });
+  if (dirPath) q.set('dir', dirPath);
   const data = await bridgeGet(`/file?${q.toString()}`);
   return data.content ?? '';
 }
@@ -205,8 +239,9 @@ async function readDevBridgeText(relPath) {
 // --- Read-Only Pull Engine (Local Repo -> Browser IndexedDB) ---
 
 export async function pullFromLocalRepo({
-  adapter = 'handle', // 'handle' | 'dev-bridge'
+  adapter = 'dev-bridge', // 'dev-bridge' | 'handle'
   dirHandle = null,
+  bridgeDir = '',
   force = false
 } = {}) {
   if (!isLocalRuntime()) {
@@ -227,10 +262,10 @@ export async function pullFromLocalRepo({
     }
   }
 
-  const diskFiles = useHandle ? await scanDirectoryHandle(dirHandle) : await scanDevBridge();
+  const diskFiles = useHandle ? await scanDirectoryHandle(dirHandle) : await scanDevBridge(bridgeDir);
   const readDisk = useHandle
     ? (entry) => readHandleText(entry)
-    : (entry) => readDevBridgeText(entry.relPath);
+    : (entry) => readDevBridgeText(entry.relPath, bridgeDir);
 
   const localEntries = await browserStorage.getAllEntries();
   const browserFiles = new Map(localEntries.filter((e) => e.type === 'file').map((e) => [e.path, e]));

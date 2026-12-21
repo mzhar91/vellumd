@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -74,6 +75,30 @@ async function ensureNoSymlinks(rootReal, targetAbs) {
   }
 }
 
+function resolveRequestedLocalDir(rawDir, defaultRootReal) {
+  const homeReal = fs.realpathSync(os.homedir());
+  if (!rawDir || !rawDir.trim()) return defaultRootReal;
+
+  let expanded = rawDir.trim();
+  if (expanded === '~') expanded = homeReal;
+  else if (expanded.startsWith('~/') || expanded.startsWith('~\\')) {
+    expanded = path.join(homeReal, expanded.slice(2));
+  }
+
+  const candidate = path.resolve(expanded);
+  const st = fs.lstatSync(candidate);
+  if (!st.isDirectory()) {
+    throw new Error('Selected path is not a directory.');
+  }
+  const real = fs.realpathSync(candidate);
+  const inHome = real === homeReal || real.startsWith(homeReal + path.sep);
+  const inDefault = real === defaultRootReal || real.startsWith(defaultRootReal + path.sep);
+  if (!inHome && !inDefault) {
+    throw new Error('Selected folder must be inside your home directory.');
+  }
+  return real;
+}
+
 // Dev-only, strictly READ-ONLY Vite plugin for local repository sync
 // (never modifies local repo files and never included in production dist/ build)
 function localRepoReadOnlyDevBridgePlugin(localRepoRoot) {
@@ -83,6 +108,7 @@ function localRepoReadOnlyDevBridgePlugin(localRepoRoot) {
     configureServer(server) {
       fs.mkdirSync(localRepoRoot, { recursive: true });
       const rootReal = fs.realpathSync(localRepoRoot);
+      const homeReal = fs.realpathSync(os.homedir());
 
       server.middlewares.use(BRIDGE_PREFIX, async (req, res, next) => {
         if (!req.url) return next();
@@ -107,11 +133,49 @@ function localRepoReadOnlyDevBridgePlugin(localRepoRoot) {
               available: true,
               readOnly: true,
               repoName: path.basename(rootReal),
-              repoPath: rootReal
+              repoPath: rootReal,
+              homeDir: homeReal
+            });
+          }
+
+          if (route === '/browse') {
+            const activeDir = resolveRequestedLocalDir(parsedUrl.searchParams.get('dir') || '', rootReal);
+            const dirents = await fsp.readdir(activeDir, { withFileTypes: true });
+            const directories = [];
+            let mdCount = 0;
+
+            for (const entry of dirents) {
+              if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+              if (entry.isDirectory()) {
+                if (entry.name === 'node_modules' || entry.name === 'Library') continue;
+                directories.push({
+                  name: entry.name,
+                  path: path.join(activeDir, entry.name)
+                });
+              } else if (entry.isFile() && FILE_SEGMENT_RE.test(entry.name)) {
+                mdCount++;
+              }
+            }
+
+            directories.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+            const parentCandidate = path.dirname(activeDir);
+            const canGoUp =
+              activeDir !== homeReal &&
+              (parentCandidate === homeReal || parentCandidate.startsWith(homeReal + path.sep));
+
+            return sendJson(res, 200, {
+              currentDir: activeDir,
+              currentName: path.basename(activeDir),
+              parentDir: canGoUp ? parentCandidate : null,
+              homeDir: homeReal,
+              defaultDir: rootReal,
+              mdCount,
+              directories
             });
           }
 
           if (route === '/list') {
+            const activeRoot = resolveRequestedLocalDir(parsedUrl.searchParams.get('dir') || '', rootReal);
             const files = [];
             async function walk(dirAbs, prefix, depth) {
               if (depth > 10 || files.length >= 1000) return;
@@ -136,14 +200,19 @@ function localRepoReadOnlyDevBridgePlugin(localRepoRoot) {
                 }
               }
             }
-            await walk(rootReal, '', 0);
-            return sendJson(res, 200, { repoName: path.basename(rootReal), files });
+            await walk(activeRoot, '', 0);
+            return sendJson(res, 200, {
+              repoName: path.basename(activeRoot),
+              repoPath: activeRoot,
+              files
+            });
           }
 
           if (route === '/file') {
+            const activeRoot = resolveRequestedLocalDir(parsedUrl.searchParams.get('dir') || '', rootReal);
             const relPath = normalizeBridgeFilePath(parsedUrl.searchParams.get('path') || '');
-            const targetAbs = path.resolve(rootReal, relPath);
-            await ensureNoSymlinks(rootReal, targetAbs);
+            const targetAbs = path.resolve(activeRoot, relPath);
+            await ensureNoSymlinks(activeRoot, targetAbs);
             const st = await fsp.lstat(targetAbs);
             if (!st.isFile() || st.size > MAX_FILE_BYTES) {
               return sendJson(res, 400, { error: 'Invalid or oversized markdown file.' });

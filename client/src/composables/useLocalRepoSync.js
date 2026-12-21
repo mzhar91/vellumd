@@ -4,6 +4,8 @@ import {
   supportsDirectoryPicker,
   getAutoRefreshOnFocusPref,
   setAutoRefreshOnFocusPref,
+  getSavedBridgeDir,
+  setSavedBridgeDir,
   getLastLocalSyncAt,
   getSavedDirectoryHandle,
   clearSavedDirectoryHandle,
@@ -11,6 +13,7 @@ import {
   requestHandleReadPermission,
   pickLocalRepoDirectoryReadOnly,
   probeDevBridge,
+  browseLocalDirectories,
   pullFromLocalRepo
 } from '../services/localRepoSync.js';
 
@@ -18,29 +21,35 @@ export function useLocalRepoSync({ notify, onWorkspaceSynced }) {
   const isLocal = isLocalRuntime();
   const hasPicker = supportsDirectoryPicker();
 
-  const adapter = ref(hasPicker ? 'handle' : 'dev-bridge'); // 'handle' | 'dev-bridge'
+  const adapter = ref('dev-bridge'); // Prefer custom-UI dev-bridge (zero native browser alerts!)
   const dirHandle = ref(null);
   const permissionGranted = ref(false);
-  const devBridge = ref({ available: false, repoName: '', repoPath: '' });
+  const devBridge = ref({ available: false, repoName: '', repoPath: '', homeDir: '' });
+  const selectedBridgeDir = ref(getSavedBridgeDir());
 
   const syncing = ref(false);
   const lastSyncedAt = ref(null);
   const lastError = ref('');
   const autoRefreshOnFocus = ref(getAutoRefreshOnFocusPref());
 
+  const activeBridgePath = computed(() => selectedBridgeDir.value || devBridge.value.repoPath || '');
+
   const connected = computed(() => {
     if (!isLocal) return false;
-    if (adapter.value === 'handle') {
-      return Boolean(dirHandle.value && permissionGranted.value);
+    if (adapter.value === 'dev-bridge') {
+      return Boolean(devBridge.value.available);
     }
-    return Boolean(devBridge.value.available);
+    return Boolean(dirHandle.value && permissionGranted.value);
   });
 
   const savedFolderName = computed(() => {
-    if (adapter.value === 'handle') {
-      return dirHandle.value?.name || '';
+    if (adapter.value === 'dev-bridge') {
+      const p = activeBridgePath.value;
+      if (!p) return devBridge.value.repoName || 'documents';
+      const parts = p.replace(/[\\/]+$/, '').split(/[\\/]/);
+      return parts[parts.length - 1] || p;
     }
-    return devBridge.value.repoName || '';
+    return dirHandle.value?.name || '';
   });
 
   async function init() {
@@ -50,13 +59,16 @@ export function useLocalRepoSync({ notify, onWorkspaceSynced }) {
       const [savedHandle, bridgeInfo] = await Promise.all([getSavedDirectoryHandle(), probeDevBridge()]);
       devBridge.value = bridgeInfo;
 
-      if (savedHandle) {
+      if (bridgeInfo.available) {
+        // Prefer Dev Bridge automatically so user gets our custom Vellum folder picker with zero browser popups
+        adapter.value = 'dev-bridge';
+      } else if (savedHandle) {
         dirHandle.value = savedHandle;
         adapter.value = 'handle';
         const perm = await queryHandleReadPermission(savedHandle);
         permissionGranted.value = perm === 'granted';
-      } else if (!hasPicker && bridgeInfo.available) {
-        adapter.value = 'dev-bridge';
+      } else if (hasPicker) {
+        adapter.value = 'handle';
       }
     } catch {
       // Ignore init errors
@@ -71,6 +83,18 @@ export function useLocalRepoSync({ notify, onWorkspaceSynced }) {
   function toggleAutoRefresh() {
     autoRefreshOnFocus.value = !autoRefreshOnFocus.value;
     setAutoRefreshOnFocusPref(autoRefreshOnFocus.value);
+  }
+
+  async function browseFolder(targetDir = '') {
+    lastError.value = '';
+    return browseLocalDirectories(targetDir || activeBridgePath.value);
+  }
+
+  async function selectBridgeFolderAndPull(dirPath) {
+    lastError.value = '';
+    selectedBridgeDir.value = setSavedBridgeDir(dirPath);
+    adapter.value = 'dev-bridge';
+    return pullNow({ force: true });
   }
 
   async function selectFolderAndPull() {
@@ -140,6 +164,7 @@ export function useLocalRepoSync({ notify, onWorkspaceSynced }) {
       const summary = await pullFromLocalRepo({
         adapter: adapter.value,
         dirHandle: dirHandle.value,
+        bridgeDir: selectedBridgeDir.value,
         force
       });
       lastSyncedAt.value = summary.syncedAt;
@@ -171,6 +196,8 @@ export function useLocalRepoSync({ notify, onWorkspaceSynced }) {
     dirHandle,
     permissionGranted,
     devBridge,
+    selectedBridgeDir,
+    activeBridgePath,
     connected,
     savedFolderName,
     syncing,
@@ -180,6 +207,8 @@ export function useLocalRepoSync({ notify, onWorkspaceSynced }) {
     init,
     setAdapter,
     toggleAutoRefresh,
+    browseFolder,
+    selectBridgeFolderAndPull,
     selectFolderAndPull,
     reconnectSavedFolder,
     disconnectFolder,

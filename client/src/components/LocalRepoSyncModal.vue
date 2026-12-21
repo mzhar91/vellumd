@@ -32,103 +32,178 @@
           </div>
 
           <div class="sync-body">
-            <!-- Mode switcher when both Folder Picker and Vite Dev Bridge are available -->
-            <div v-if="hasPicker && devBridge.available" class="mode-switch-row">
-              <div class="glass-segmented" role="tablist" aria-label="Local read-only source">
-                <button
-                  type="button"
-                  role="tab"
-                  class="glass-segmented-btn"
-                  :class="{ 'is-active': adapter === 'handle' }"
-                  :aria-selected="adapter === 'handle'"
-                  @click="$emit('change-adapter', 'handle')"
-                >
-                  Pick Any Repo Folder
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  class="glass-segmented-btn"
-                  :class="{ 'is-active': adapter === 'dev-bridge' }"
-                  :aria-selected="adapter === 'dev-bridge'"
-                  @click="$emit('change-adapter', 'dev-bridge')"
-                >
-                  Project Folder ({{ devBridge.repoName }})
-                </button>
+            <!-- Primary: Custom Vellum Local Folder Browser (Vite Dev Bridge — Zero Native Browser Alerts!) -->
+            <template v-if="adapter === 'dev-bridge' && devBridge.available">
+              <div class="section-box">
+                <div class="info-row">
+                  <span class="status-dot is-connected"></span>
+                  <strong>{{ savedFolderName || devBridge.repoName }}</strong>
+                  <span class="badge-pill is-gold">Read-Only · Custom Picker</span>
+                </div>
+
+                <div v-if="activeBridgePath" class="path-pill" :title="activeBridgePath">
+                  {{ activeBridgePath }}
+                </div>
+
+                <p class="info-desc">
+                  Reads <code>.md</code> / <code>.markdown</code> files directly from your local repository without any browser
+                  permission popups. Strictly read-only — never edits or deletes files in your repo.
+                </p>
+
+                <div class="folder-btn-row">
+                  <button
+                    type="button"
+                    class="glass-btn"
+                    :disabled="syncing"
+                    @click="toggleBrowser"
+                  >
+                    {{ browserOpen ? 'Hide Folder Picker' : 'Browse Local Folder…' }}
+                  </button>
+                  <button
+                    v-if="activeBridgePath && devBridge.repoPath && activeBridgePath !== devBridge.repoPath"
+                    type="button"
+                    class="glass-btn"
+                    :disabled="syncing"
+                    @click="selectAndClose(devBridge.repoPath)"
+                  >
+                    Reset to Default
+                  </button>
+                </div>
+
+                <!-- Custom Vellum Folder Browser -->
+                <div v-if="browserOpen" class="vellum-browser">
+                  <form class="browser-path-form" @submit.prevent="loadBrowserDir(pathInput)">
+                    <input
+                      v-model="pathInput"
+                      type="text"
+                      class="glass-input browser-path-input"
+                      placeholder="~/Dev/your-repo"
+                      aria-label="Local folder path"
+                    />
+                    <button type="submit" class="glass-btn" :disabled="browserLoading">Go</button>
+                  </form>
+
+                  <div class="browser-nav-bar">
+                    <button
+                      type="button"
+                      class="glass-btn browser-mini-btn"
+                      :disabled="browserLoading || !browserState.parentDir"
+                      @click="loadBrowserDir(browserState.parentDir)"
+                    >
+                      ↑ Parent
+                    </button>
+                    <button
+                      type="button"
+                      class="glass-btn browser-mini-btn"
+                      :disabled="browserLoading || !browserState.homeDir"
+                      @click="loadBrowserDir(browserState.homeDir)"
+                    >
+                      Home (~)
+                    </button>
+                    <button
+                      v-if="browserState.defaultDir"
+                      type="button"
+                      class="glass-btn browser-mini-btn"
+                      :disabled="browserLoading"
+                      @click="loadBrowserDir(browserState.defaultDir)"
+                    >
+                      Project
+                    </button>
+                    <span class="browser-md-count">
+                      {{ browserState.mdCount }} .md here
+                    </span>
+                  </div>
+
+                  <p v-if="browserError" class="sync-error">{{ browserError }}</p>
+
+                  <div class="browser-list">
+                    <div v-if="browserLoading" class="browser-empty">Loading folders…</div>
+                    <div v-else-if="!browserState.directories.length" class="browser-empty">
+                      No subfolders here. Click "Use This Folder" below to sync this directory.
+                    </div>
+                    <button
+                      v-for="dir in browserState.directories"
+                      :key="dir.path"
+                      type="button"
+                      class="browser-item"
+                      @click="loadBrowserDir(dir.path)"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 4.3A1.4 1.4 0 013.4 2.9h2.8l1.3 1.5h5.1A1.4 1.4 0 0114 5.8v6.2a1.4 1.4 0 01-1.4 1.4H3.4A1.4 1.4 0 012 12V4.3z" />
+                      </svg>
+                      <span class="browser-item-name">{{ dir.name }}</span>
+                      <span class="browser-chevron" aria-hidden="true">›</span>
+                    </button>
+                  </div>
+
+                  <div class="browser-foot">
+                    <span class="browser-selected-name" :title="browserState.currentDir">
+                      Selected: <strong>{{ browserState.currentName || '—' }}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      class="glass-btn glass-btn-gold"
+                      :disabled="syncing || browserLoading || !browserState.currentDir"
+                      @click="selectAndClose(browserState.currentDir)"
+                    >
+                      Use This Folder &amp; Pull
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
+            </template>
 
-            <!-- Read-Only Folder Picker Mode -->
-            <div v-if="adapter === 'handle'" class="section-box">
-              <div class="info-row">
-                <span class="status-dot" :class="connected ? 'is-connected' : savedFolderName ? 'is-paused' : 'is-idle'"></span>
-                <strong>{{ savedFolderName ? savedFolderName : 'No local folder selected' }}</strong>
-                <span class="badge-pill" :class="{ 'is-gold': connected }">
-                  {{ connected ? 'Read-Only Linked' : savedFolderName ? 'Needs Read Access' : 'Not Linked' }}
-                </span>
+            <!-- Fallback: Browser File System Access API (when running static preview without dev bridge) -->
+            <template v-else>
+              <div class="section-box">
+                <div class="info-row">
+                  <span class="status-dot" :class="connected ? 'is-connected' : savedFolderName ? 'is-paused' : 'is-idle'"></span>
+                  <strong>{{ savedFolderName ? savedFolderName : 'No local folder selected' }}</strong>
+                  <span class="badge-pill" :class="{ 'is-gold': connected }">
+                    {{ connected ? 'Read-Only Linked' : savedFolderName ? 'Needs Read Access' : 'Not Linked' }}
+                  </span>
+                </div>
+
+                <p class="info-desc">
+                  Running without the local Vite Dev Bridge (<code>npm run dev</code>). Browser folder selection uses the native
+                  browser security confirmation dialog (controlled by Chrome/Edge and cannot be custom-styled).
+                </p>
+
+                <p v-if="!hasPicker" class="sync-warning">
+                  This browser does not support File System Access API. Run <code>npm run dev</code> locally to use Vellum's built-in custom folder picker.
+                </p>
+
+                <div class="folder-btn-row">
+                  <button
+                    v-if="savedFolderName && !connected"
+                    type="button"
+                    class="glass-btn glass-btn-gold"
+                    :disabled="syncing"
+                    @click="$emit('reconnect-folder')"
+                  >
+                    {{ syncing ? 'Pulling…' : `Reconnect "${savedFolderName}" & Pull` }}
+                  </button>
+                  <button
+                    type="button"
+                    class="glass-btn"
+                    :class="{ 'glass-btn-gold': !savedFolderName && hasPicker }"
+                    :disabled="syncing || !hasPicker"
+                    @click="$emit('select-folder')"
+                  >
+                    {{ savedFolderName ? 'Change Folder…' : 'Select Local Repo Folder…' }}
+                  </button>
+                  <button
+                    v-if="savedFolderName"
+                    type="button"
+                    class="glass-btn"
+                    :disabled="syncing"
+                    @click="$emit('unlink-folder')"
+                  >
+                    Unlink
+                  </button>
+                </div>
               </div>
-
-              <p class="info-desc">
-                Pulls <code>.md</code> / <code>.markdown</code> files from your local repository into browser storage in
-                <strong>strictly read-only</strong> mode. Vellum never edits, writes, or deletes files in your local repo, and automatically ignores
-                <code>.git</code>, <code>node_modules</code>, and hidden files.
-              </p>
-
-              <p v-if="!hasPicker" class="sync-warning">
-                This browser does not support File System Access API. Use Chrome, Edge, or Arc — or run
-                <code>npm run dev</code> and switch to Project Folder mode.
-              </p>
-
-              <div class="folder-btn-row">
-                <button
-                  v-if="savedFolderName && !connected"
-                  type="button"
-                  class="glass-btn glass-btn-gold"
-                  :disabled="syncing"
-                  @click="$emit('reconnect-folder')"
-                >
-                  {{ syncing ? 'Pulling…' : `Reconnect "${savedFolderName}" & Pull` }}
-                </button>
-                <button
-                  type="button"
-                  class="glass-btn"
-                  :class="{ 'glass-btn-gold': !savedFolderName && hasPicker }"
-                  :disabled="syncing || !hasPicker"
-                  @click="$emit('select-folder')"
-                >
-                  {{ savedFolderName ? 'Change Folder…' : 'Select Local Repo Folder…' }}
-                </button>
-                <button
-                  v-if="savedFolderName"
-                  type="button"
-                  class="glass-btn"
-                  :disabled="syncing"
-                  @click="$emit('unlink-folder')"
-                >
-                  Unlink
-                </button>
-              </div>
-            </div>
-
-            <!-- Vite Dev Bridge Mode (Read-Only) -->
-            <div v-else class="section-box">
-              <div class="info-row">
-                <span class="status-dot" :class="devBridge.available ? 'is-connected' : 'is-idle'"></span>
-                <strong>{{ devBridge.repoName || 'Project Local Repo' }}</strong>
-                <span class="badge-pill" :class="{ 'is-gold': devBridge.available }">
-                  {{ devBridge.available ? 'Read-Only Dev Bridge' : 'Unavailable' }}
-                </span>
-              </div>
-
-              <div v-if="devBridge.repoPath" class="path-pill" :title="devBridge.repoPath">
-                {{ devBridge.repoPath }}
-              </div>
-
-              <p class="info-desc">
-                Reads <code>.md</code> files directly from your local project directory (default <code>./documents</code>, or override via
-                <code>LOCAL_REPO_PATH</code> in <code>.env</code>). Strictly read-only and never included in production builds.
-              </p>
-            </div>
+            </template>
 
             <!-- Read-Only Pull Controls -->
             <div v-if="connected" class="section-box">
@@ -180,15 +255,17 @@
 </template>
 
 <script setup>
-import { computed, watch, onUnmounted } from 'vue';
+import { ref, reactive, computed, watch, onUnmounted } from 'vue';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
   hasPicker: { type: Boolean, default: false },
-  adapter: { type: String, default: 'handle' },
+  adapter: { type: String, default: 'dev-bridge' },
   connected: { type: Boolean, default: false },
   savedFolderName: { type: String, default: '' },
-  devBridge: { type: Object, default: () => ({ available: false, repoName: '', repoPath: '' }) },
+  activeBridgePath: { type: String, default: '' },
+  devBridge: { type: Object, default: () => ({ available: false, repoName: '', repoPath: '', homeDir: '' }) },
+  browseFn: { type: Function, default: null },
   syncing: { type: Boolean, default: false },
   lastSyncedAt: { type: String, default: null },
   errorMessage: { type: String, default: '' },
@@ -197,13 +274,63 @@ const props = defineProps({
 
 const emit = defineEmits([
   'close',
-  'change-adapter',
+  'select-bridge-dir',
   'select-folder',
   'reconnect-folder',
   'unlink-folder',
   'pull-now',
   'toggle-autorefresh'
 ]);
+
+const browserOpen = ref(false);
+const browserLoading = ref(false);
+const browserError = ref('');
+const pathInput = ref('');
+const browserState = reactive({
+  currentDir: '',
+  currentName: '',
+  parentDir: null,
+  homeDir: '',
+  defaultDir: '',
+  mdCount: 0,
+  directories: []
+});
+
+async function loadBrowserDir(targetDir = '') {
+  if (!props.browseFn) return;
+  browserLoading.value = true;
+  browserError.value = '';
+  try {
+    const data = await props.browseFn(targetDir);
+    Object.assign(browserState, {
+      currentDir: data.currentDir || '',
+      currentName: data.currentName || '',
+      parentDir: data.parentDir || null,
+      homeDir: data.homeDir || '',
+      defaultDir: data.defaultDir || '',
+      mdCount: data.mdCount || 0,
+      directories: data.directories || []
+    });
+    pathInput.value = browserState.currentDir;
+  } catch (err) {
+    browserError.value = err?.message || 'Could not open that folder.';
+  } finally {
+    browserLoading.value = false;
+  }
+}
+
+function toggleBrowser() {
+  browserOpen.value = !browserOpen.value;
+  if (browserOpen.value) {
+    loadBrowserDir(props.activeBridgePath || '');
+  }
+}
+
+function selectAndClose(dirPath) {
+  if (!dirPath) return;
+  browserOpen.value = false;
+  emit('select-bridge-dir', dirPath);
+}
 
 function onKeydown(event) {
   if (props.open && event.key === 'Escape') {
@@ -215,8 +342,13 @@ function onKeydown(event) {
 watch(
   () => props.open,
   (isOpen) => {
-    if (isOpen) window.addEventListener('keydown', onKeydown);
-    else window.removeEventListener('keydown', onKeydown);
+    if (isOpen) {
+      window.addEventListener('keydown', onKeydown);
+    } else {
+      window.removeEventListener('keydown', onKeydown);
+      browserOpen.value = false;
+      browserError.value = '';
+    }
   }
 );
 
@@ -242,8 +374,8 @@ const formattedLastSync = computed(() => {
 
 <style scoped>
 .sync-card {
-  width: min(540px, 100%);
-  max-height: 86vh;
+  width: min(560px, 100%);
+  max-height: 88vh;
   display: flex;
   flex-direction: column;
 }
@@ -254,11 +386,6 @@ const formattedLastSync = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.mode-switch-row {
-  display: flex;
-  justify-content: center;
 }
 
 .section-box {
@@ -354,6 +481,127 @@ const formattedLastSync = computed(() => {
   gap: 8px;
 }
 
+/* Custom Vellum Folder Picker */
+.vellum-browser {
+  margin-top: 4px;
+  padding: 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(242, 232, 207, 0.72);
+  border: 1px solid rgba(138, 101, 42, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.browser-path-form {
+  display: flex;
+  gap: 6px;
+}
+
+.browser-path-input {
+  height: 32px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.browser-nav-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.browser-mini-btn {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+.browser-md-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--gold-700);
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(178, 135, 46, 0.14);
+}
+
+.browser-list {
+  max-height: 195px;
+  overflow-y: auto;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(138, 101, 42, 0.22);
+  background: rgba(252, 247, 236, 0.88);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.browser-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.browser-item {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.browser-item svg {
+  color: var(--gold-500);
+  flex: 0 0 auto;
+}
+
+.browser-item:hover {
+  background: rgba(178, 135, 46, 0.14);
+  border-color: rgba(138, 101, 42, 0.24);
+}
+
+.browser-item-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-chevron {
+  color: var(--ink-subtle);
+  font-size: 14px;
+}
+
+.browser-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.browser-selected-name {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .last-sync-row {
   font-size: 12px;
   color: var(--ink-muted);
@@ -367,9 +615,9 @@ const formattedLastSync = computed(() => {
   margin: 0;
   padding: 8px 10px;
   border-radius: var(--radius-xs);
-  background: rgba(230, 180, 76, 0.12);
-  border: 1px solid rgba(230, 180, 76, 0.25);
-  color: var(--status-dirty);
+  background: rgba(178, 114, 25, 0.12);
+  border: 1px solid rgba(178, 114, 25, 0.28);
+  color: #7c4c0a;
   font-size: 12px;
 }
 
@@ -378,7 +626,7 @@ const formattedLastSync = computed(() => {
   padding: 8px 10px;
   border-radius: var(--radius-xs);
   background: var(--status-danger-bg);
-  border: 1px solid rgba(228, 108, 96, 0.25);
+  border: 1px solid rgba(156, 51, 40, 0.25);
   color: var(--status-danger);
   font-size: 12px;
 }
