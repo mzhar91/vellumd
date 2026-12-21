@@ -1,0 +1,25 @@
+# Dependencies & build output
+node_modules/
+dist/
+coverage/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Local personal Markdown workspace (never commit personal docs to public repo)
+documents/
+
+# Generated local launcher scripts
+launch-vellum-md.sh
+launch-vellum-md.cmd
+
+# OS, Editor & Hosting caches
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode/
+.idea/
+.vercel/

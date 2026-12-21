@@ -1,0 +1,777 @@
+/* Authentic Historical Vellum Manuscript Typography & Iron-Gall Syntax Theme */
+
+.md-prose {
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  line-height: 1.8;
+  word-wrap: break-word;
+}
+
+.md-prose > *:first-child {
+  margin-top: 0;
+}
+
+.md-prose h1,
+.md-prose h2,
+.md-prose h3,
+.md-prose h4,
+.md-prose h5,
+.md-prose h6 {
+  font-family: var(--font-serif);
+  color: #21180e;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 24px;
+}
+
+.md-prose h1 {
+  font-size: 2.1rem;
+  margin: 0 0 1.05rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1.5px solid rgba(138, 101, 42, 0.34);
+}
+
+.md-prose h2 {
+  font-size: 1.5rem;
+  margin: 2rem 0 0.8rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(138, 101, 42, 0.2);
+}
+
+.md-prose h3 {
+  font-size: 1.22rem;
+  margin: 1.6rem 0 0.55rem;
+}
+
+.md-prose h4 {
+  font-size: 1.05rem;
+  margin: 1.35rem 0 0.45rem;
+  color: var(--gold-600);
+}
+
+.md-prose p {
+  margin: 0 0 1.05rem;
+}
+
+.md-prose a {
+  color: var(--gold-600);
+  text-decoration: underline;
+  text-decoration-color: rgba(147, 106, 27, 0.42);
+  text-underline-offset: 3px;
+  transition: color 140ms ease, text-decoration-color 140ms ease;
+}
+
+.md-prose a:hover {
+  color: var(--gold-700);
+  text-decoration-color: var(--gold-700);
+}
+
+.md-prose strong {
+  font-weight: 600;
+  color: #1f160c;
+}
+
+.md-prose em {
+  font-style: italic;
+}
+
+.md-prose hr {
+  border: 0;
+  height: 1px;
+  margin: 2.1rem 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(138, 101, 42, 0.42) 20%,
+    rgba(138, 101, 42, 0.42) 80%,
+    transparent 100%
+  );
+}
+
+.md-prose ul,
+.md-prose ol {
+  margin: 0 0 1.1rem;
+  padding-left: 1.55rem;
+}
+
+.md-prose li {
+  margin: 0.34rem 0;
+}
+
+.md-prose li::marker {
+  color: var(--gold-500);
+}
+
+.md-prose li > p {
+  margin: 0 0 0.45rem;
+}
+
+.md-prose li > p:last-child {
+  margin-bottom: 0;
+}
+
+/* Task Lists (GFM & Obsidian Checklists — clean hanging indent & nested hierarchy) */
+.md-prose ul.task-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 0 0 1.25rem;
+}
+
+.md-prose ul.task-list ul.task-list {
+  margin: 0.55rem 0 0.25rem;
+  padding-left: 1.15rem;
+  border-left: 1.5px solid rgba(138, 101, 42, 0.28);
+}
+
+.md-prose li.task-list-item {
+  display: block;
+  position: relative;
+  list-style: none;
+  padding-left: 1.9rem;
+  margin: 0.55rem 0;
+}
+
+.md-prose .task-checkbox {
+  position: absolute;
+  left: 0;
+  top: 0.28em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(138, 101, 42, 0.56);
+  background: rgba(255, 251, 241, 0.92);
+  font-size: 11.5px;
+  line-height: 1;
+  color: transparent;
+  user-select: none;
+  box-shadow: inset 0 1px 2px rgba(68, 48, 20, 0.08);
+}
+
+.md-prose .task-checkbox.is-checked {
+  border-color: var(--gold-600);
+  background: linear-gradient(180deg, #be9134 0%, #92691a 100%);
+  color: #fffcf4;
+  font-weight: 700;
+}
+
+.md-prose .task-checkbox.is-cancelled {
+  border-color: rgba(122, 102, 77, 0.52);
+  background: rgba(122, 102, 77, 0.14);
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.md-prose .task-checkbox.is-progress {
+  border-color: var(--gold-500);
+  background: rgba(178, 135, 46, 0.2);
+  color: var(--gold-700);
+}
+
+.md-prose .task-checkbox.is-deferred {
+  border-color: rgba(65, 102, 136, 0.55);
+  background: rgba(65, 102, 136, 0.12);
+  color: #355a7c;
+  font-weight: 700;
+}
+
+.md-prose .task-checkbox.is-important {
+  border-color: rgba(156, 51, 40, 0.65);
+  background: rgba(156, 51, 40, 0.14);
+  color: var(--status-danger);
+  font-weight: 700;
+}
+
+.md-prose .task-line {
+  display: inline;
+  line-height: 1.72;
+}
+
+.md-prose .task-line.is-checked,
+.md-prose .task-line.is-cancelled {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+  text-decoration-color: rgba(122, 102, 77, 0.52);
+}
+
+/* Obsidian YAML Frontmatter Properties (Manuscript Folio Header) */
+.md-prose .md-frontmatter {
+  margin: 0 0 1.65rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(138, 101, 42, 0.3);
+  background: rgba(238, 226, 198, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 251, 240, 0.75);
+  overflow: hidden;
+}
+
+.md-prose .md-frontmatter-head {
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--gold-700);
+  background: rgba(178, 135, 46, 0.12);
+  border-bottom: 1px solid rgba(138, 101, 42, 0.2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+
+.md-prose .md-frontmatter-head::-webkit-details-marker {
+  display: none;
+}
+
+.md-prose .md-frontmatter-count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(138, 101, 42, 0.16);
+  color: var(--gold-700);
+}
+
+.md-prose .md-frontmatter-body {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.md-prose .md-prop-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 140px) 1fr;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 12.5px;
+}
+
+.md-prose .md-prop-key {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md-prose .md-prop-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--ink-primary);
+}
+
+.md-prose .md-prop-val {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: rgba(255, 251, 240, 0.72);
+  border: 1px solid rgba(138, 101, 42, 0.22);
+}
+
+.md-prose a.md-prop-link {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: rgba(178, 135, 46, 0.12);
+  border: 1px solid rgba(138, 101, 42, 0.26);
+  color: var(--gold-700);
+  text-decoration: underline;
+  text-decoration-color: rgba(120, 83, 17, 0.42);
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.md-prose a.md-prop-link:hover {
+  background: rgba(178, 135, 46, 0.24);
+  border-color: rgba(120, 83, 17, 0.5);
+}
+
+/* Obsidian Callouts (> [!NOTE], [!TIP], [!WARNING], etc.) */
+.md-prose .md-callout {
+  margin: 1.35rem 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(138, 101, 42, 0.3);
+  border-left: 3.5px solid var(--gold-500);
+  background: rgba(238, 225, 194, 0.55);
+  overflow: hidden;
+}
+
+.md-prose .md-callout-title {
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--gold-700);
+  background: rgba(178, 135, 46, 0.14);
+  border-bottom: 1px solid rgba(138, 101, 42, 0.18);
+}
+
+.md-prose details.md-callout > summary.md-callout-title {
+  cursor: pointer;
+}
+
+.md-prose .md-callout-body {
+  padding: 11px 14px 12px;
+  color: var(--ink-secondary);
+}
+
+.md-prose .md-callout-body > *:first-child {
+  margin-top: 0;
+}
+
+.md-prose .md-callout-body > *:last-child {
+  margin-bottom: 0;
+}
+
+.md-prose .md-callout.is-info {
+  border-left-color: #3d6b94;
+  border-color: rgba(61, 107, 148, 0.32);
+  background: rgba(226, 234, 236, 0.55);
+}
+.md-prose .md-callout.is-info .md-callout-title {
+  color: #284e70;
+  background: rgba(61, 107, 148, 0.12);
+}
+
+.md-prose .md-callout.is-teal {
+  border-left-color: #2f7a6c;
+  border-color: rgba(47, 122, 108, 0.32);
+  background: rgba(224, 236, 229, 0.55);
+}
+.md-prose .md-callout.is-teal .md-callout-title {
+  color: #1f5c51;
+  background: rgba(47, 122, 108, 0.12);
+}
+
+.md-prose .md-callout.is-success {
+  border-left-color: #3b6a47;
+  border-color: rgba(59, 106, 71, 0.32);
+  background: rgba(226, 236, 220, 0.58);
+}
+.md-prose .md-callout.is-success .md-callout-title {
+  color: #274f32;
+  background: rgba(59, 106, 71, 0.12);
+}
+
+.md-prose .md-callout.is-warning {
+  border-left-color: #b27219;
+  border-color: rgba(178, 114, 25, 0.36);
+  background: rgba(244, 230, 196, 0.68);
+}
+.md-prose .md-callout.is-warning .md-callout-title {
+  color: #7c4c0a;
+  background: rgba(178, 114, 25, 0.14);
+}
+
+.md-prose .md-callout.is-danger {
+  border-left-color: #9c3328;
+  border-color: rgba(156, 51, 40, 0.34);
+  background: rgba(245, 227, 218, 0.65);
+}
+.md-prose .md-callout.is-danger .md-callout-title {
+  color: #782118;
+  background: rgba(156, 51, 40, 0.12);
+}
+
+.md-prose .md-callout.is-purple {
+  border-left-color: #6b4e8f;
+  border-color: rgba(107, 78, 143, 0.32);
+  background: rgba(235, 227, 236, 0.58);
+}
+.md-prose .md-callout.is-purple .md-callout-title {
+  color: #4f356e;
+  background: rgba(107, 78, 143, 0.12);
+}
+
+.md-prose .md-callout.is-neutral {
+  border-left-color: var(--ink-muted);
+  border-color: rgba(122, 102, 77, 0.3);
+  background: rgba(234, 224, 202, 0.58);
+}
+.md-prose .md-callout.is-neutral .md-callout-title {
+  color: var(--ink-primary);
+  background: rgba(122, 102, 77, 0.12);
+}
+
+/* Obsidian ==Highlight==, [[Wikilinks]], and #Tags */
+.md-prose mark.md-highlight {
+  background: rgba(214, 170, 62, 0.34);
+  color: #21170c;
+  padding: 0.06em 0.32em;
+  border-radius: 5px;
+  box-shadow: inset 0 -1px 0 rgba(147, 106, 27, 0.45);
+}
+
+.md-prose a.md-wikilink {
+  color: var(--gold-700);
+  text-decoration: none;
+  padding: 0.05em 0.38em;
+  border-radius: 6px;
+  background: rgba(178, 135, 46, 0.14);
+  border: 1px solid rgba(138, 101, 42, 0.28);
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.md-prose a.md-wikilink:hover {
+  background: rgba(178, 135, 46, 0.26);
+  border-color: rgba(120, 83, 17, 0.5);
+}
+
+.md-prose a.md-wikilink.is-embed::before {
+  content: '↗ ';
+  opacity: 0.75;
+}
+
+.md-prose .md-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  line-height: 1.4;
+  padding: 0.08em 0.5em;
+  border-radius: var(--radius-pill);
+  background: rgba(178, 135, 46, 0.15);
+  border: 1px solid rgba(138, 101, 42, 0.28);
+  color: var(--gold-700);
+}
+
+/* Blockquotes */
+.md-prose blockquote {
+  margin: 1.25rem 0;
+  padding: 0.85rem 1.2rem;
+  border-left: 3px solid var(--gold-500);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: linear-gradient(
+    90deg,
+    rgba(222, 203, 162, 0.42) 0%,
+    rgba(246, 238, 219, 0.45) 100%
+  );
+  color: var(--ink-secondary);
+}
+
+.md-prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* Inline Code */
+.md-prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.12em 0.4em;
+  border-radius: 6px;
+  background: rgba(147, 106, 27, 0.12);
+  border: 1px solid rgba(138, 101, 42, 0.22);
+  color: #6b460c;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* Fenced Code Blocks (Aged Tinted Parchment Inset) */
+.md-prose .md-code-block {
+  position: relative;
+  margin: 1.35rem 0;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(138, 101, 42, 0.3);
+  background: #ede2c9;
+  box-shadow: inset 0 1px 3px rgba(68, 48, 20, 0.08);
+  overflow: hidden;
+}
+
+.md-prose .md-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(138, 101, 42, 0.2);
+  background: rgba(220, 204, 168, 0.65);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.md-prose .md-code-copy {
+  appearance: none;
+  border: 1px solid rgba(138, 101, 42, 0.28);
+  background: rgba(252, 246, 233, 0.86);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.md-prose .md-code-copy:hover {
+  border-color: var(--gold-500);
+  color: var(--gold-700);
+  background: #fffcf4;
+}
+
+.md-prose pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.64;
+  color: #2c2216;
+}
+
+.md-prose pre code {
+  font-family: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+/* Mermaid Diagram Blocks (Illuminated Parchment Canvas) */
+.md-prose .md-mermaid-block {
+  position: relative;
+  margin: 1.4rem 0;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(138, 101, 42, 0.32);
+  background: #f5ecd7;
+  box-shadow: inset 0 0 28px rgba(154, 118, 56, 0.1), 0 2px 8px rgba(68, 48, 20, 0.06);
+  overflow: hidden;
+}
+
+.md-prose .md-mermaid-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.md-prose .md-mermaid-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(138, 101, 42, 0.3);
+  background: rgba(252, 247, 235, 0.85);
+  overflow: hidden;
+}
+
+.md-prose .md-mermaid-zoom-group .md-mermaid-btn {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 2px 7px;
+}
+
+.md-prose .md-mermaid-zoom-group .md-mermaid-zoom-reset {
+  border-left: 1px solid rgba(138, 101, 42, 0.2);
+  border-right: 1px solid rgba(138, 101, 42, 0.2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  min-width: 44px;
+  color: var(--gold-700);
+}
+
+.md-prose .md-mermaid-btn {
+  appearance: none;
+  border: 1px solid rgba(138, 101, 42, 0.28);
+  background: rgba(252, 246, 233, 0.86);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.md-prose .md-mermaid-btn:hover {
+  border-color: var(--gold-500);
+  color: var(--gold-700);
+  background: #fffcf4;
+}
+
+.md-prose .md-mermaid-canvas {
+  padding: 20px 18px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 110px;
+  max-height: 76vh;
+}
+
+.md-prose .md-mermaid-canvas.is-overflow-x {
+  justify-content: flex-start;
+  cursor: grab;
+}
+
+.md-prose .md-mermaid-canvas.is-overflow-y {
+  align-items: flex-start;
+  cursor: grab;
+}
+
+.md-prose .md-mermaid-canvas.is-panning {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.md-prose .md-mermaid-canvas svg {
+  flex-shrink: 0;
+  display: block;
+}
+
+.md-prose .md-mermaid-loading {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.md-prose .md-mermaid-source {
+  display: none;
+  border-top: 1px solid rgba(138, 101, 42, 0.2);
+  background: #ede2c9;
+}
+
+.md-prose .md-mermaid-block.show-source .md-mermaid-canvas {
+  display: none;
+}
+
+.md-prose .md-mermaid-block.show-source .md-mermaid-source {
+  display: block;
+}
+
+.md-prose .md-mermaid-error {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--status-danger-bg);
+  border: 1px solid rgba(156, 51, 40, 0.3);
+  color: var(--status-danger);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* Tables (GFM) */
+.md-prose .md-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.35rem 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(138, 101, 42, 0.28);
+  background: rgba(252, 247, 235, 0.72);
+}
+
+.md-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.md-prose th,
+.md-prose td {
+  padding: 9px 13px;
+  text-align: left;
+  border-bottom: 1px solid rgba(138, 101, 42, 0.18);
+}
+
+.md-prose th {
+  font-weight: 600;
+  color: var(--gold-700);
+  background: rgba(224, 206, 168, 0.52);
+}
+
+.md-prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.md-prose tbody tr:hover {
+  background: rgba(224, 206, 168, 0.28);
+}
+
+.md-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(138, 101, 42, 0.28);
+}
+
+/* Custom Iron-Gall, Rubric Crimson & Verdigris highlight.js theme */
+.hljs-comment,
+.hljs-quote {
+  color: #826e54;
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst {
+  color: #8b3326;
+  font-weight: 600;
+}
+
+.hljs-string,
+.hljs-doctag,
+.hljs-template-tag,
+.hljs-template-variable {
+  color: #366240;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-tag .hljs-attr {
+  color: #9b5218;
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-selector-id,
+.hljs-function .hljs-title {
+  color: #6b460c;
+  font-weight: 600;
+}
+
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-built_in {
+  color: #77551c;
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-name {
+  color: #7b4e16;
+}
+
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  color: #385c7d;
+}
+
+.hljs-meta {
+  color: #745f44;
+}
+
+.hljs-addition {
+  background: rgba(59, 106, 71, 0.15);
+  color: #264f31;
+}
+
+.hljs-deletion {
+  background: rgba(156, 51, 40, 0.14);
+  color: #842319;
+}

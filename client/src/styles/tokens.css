@@ -1,0 +1,149 @@
+:root {
+  /* Authentic Historical Calfskin Vellum & Illuminated Manuscript Palette */
+  --canvas-base: #e6dac0;
+  --canvas-warm: #dccca9;
+  --canvas-highlight: #f8f1e0;
+  --vellum-sheet: #f6eedb;
+  --vellum-sheet-alt: #f0e5cc;
+  --vellum-recessed: #e8dbb9;
+
+  /* Illuminated Gold Leaf & Antique Brass Scale */
+  --gold-50: #fbf6e8;
+  --gold-100: #f3e6c5;
+  --gold-200: #e3cb93;
+  --gold-300: #cca858;
+  --gold-400: #b2872e; /* Burnished gold leaf */
+  --gold-500: #936a1b; /* Deep antique gold */
+  --gold-600: #785311; /* High-contrast ochre-gold for links & eyebrows on vellum */
+  --gold-700: #573a08; /* Rich illuminated brass for active labels on vellum */
+
+  /* Iron-Gall Ink & Aged Sepia Neutrals */
+  --ink-primary: #2b2116;   /* Authentic walnut iron-gall ink */
+  --ink-secondary: #53422f; /* Warm aged sepia */
+  --ink-muted: #7a664d;     /* Faded manuscript brown */
+  --ink-subtle: #9e8a6e;    /* Soft parchment margin ink */
+
+  /* Historical Manuscript Semantic Pigments */
+  --status-saved: #3b6a47;  /* Verdigris / malachite green */
+  --status-dirty: #a86b18;  /* Raw sienna / ochre */
+  --status-danger: #9c3328; /* Medieval rubric vermilion crimson */
+  --status-danger-bg: rgba(156, 51, 40, 0.11);
+
+  /* Translucent Calfskin Vellum Surface Tokens */
+  --glass-bg: rgba(245, 237, 217, 0.84);
+  --glass-bg-strong: rgba(248, 241, 224, 0.94);
+  --glass-bg-subtle: rgba(238, 227, 202, 0.65);
+  --glass-paper: rgba(249, 243, 228, 0.94);
+  --glass-track: rgba(132, 98, 44, 0.12);
+  --glass-hover: rgba(162, 120, 44, 0.12);
+  --glass-active: rgba(162, 120, 44, 0.2);
+
+  --glass-border-light: rgba(255, 250, 236, 0.78);
+  --glass-border-gold: rgba(138, 101, 42, 0.28);
+  --glass-divider: rgba(132, 96, 40, 0.2);
+
+  --glass-blur: 18px;
+  --glass-blur-heavy: 26px;
+
+  --glass-shadow-sm:
+    0 2px 8px rgba(68, 48, 20, 0.08),
+    0 1px 2px rgba(68, 48, 20, 0.06);
+  --glass-shadow-md:
+    0 12px 30px rgba(62, 43, 17, 0.12),
+    0 2px 6px rgba(62, 43, 17, 0.07);
+  --glass-shadow-lg:
+    0 24px 58px rgba(48, 33, 12, 0.24),
+    0 4px 14px rgba(48, 33, 12, 0.12);
+
+  --glass-inset-specular:
+    inset 0 1px 0 rgba(255, 251, 240, 0.88),
+    inset 1px 0 0 rgba(255, 251, 240, 0.45),
+    inset 0 -1px 0 rgba(132, 96, 40, 0.18);
+
+  /* Editorial Manuscript Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', 'New York', Georgia, serif;
+  --font-mono: 'SF Mono', ui-monospace, 'Cascadia Mono', Menlo, Monaco, Consolas, monospace;
+
+  /* Geometry & Motion */
+  --radius-xs: 7px;
+  --radius-sm: 11px;
+  --radius-md: 15px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  background-color: var(--canvas-base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Authentic aged vellum hide patina + subtle organic calfskin fiber mottling */
+body {
+  background-color: #e4d7ba;
+  background-image:
+    radial-gradient(64% 58% at 12% 10%, rgba(255, 249, 234, 0.68) 0%, rgba(255, 249, 234, 0) 68%),
+    radial-gradient(54% 48% at 88% 12%, rgba(196, 162, 102, 0.24) 0%, rgba(196, 162, 102, 0) 68%),
+    radial-gradient(62% 54% at 74% 92%, rgba(164, 126, 66, 0.22) 0%, rgba(164, 126, 66, 0) 70%),
+    radial-gradient(48% 42% at 22% 84%, rgba(250, 241, 218, 0.5) 0%, rgba(250, 241, 218, 0) 66%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E"),
+    linear-gradient(155deg, #ece1c9 0%, #e4d6b8 50%, #d8c6a0 100%);
+}
+
+::selection {
+  background: rgba(178, 135, 46, 0.28);
+  color: #1f160d;
+}
+
+/* Warm antique sepia scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(132, 96, 40, 0.26);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(132, 96, 40, 0.45);
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(147, 106, 27, 0.58);
+  outline-offset: 2px;
+}
