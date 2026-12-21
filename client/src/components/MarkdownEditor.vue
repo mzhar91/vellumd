@@ -146,14 +146,14 @@ defineExpose({
   flex-direction: column;
   height: 100%;
   min-width: 0;
-  background: rgba(242, 233, 212, 0.72);
+  background: var(--vellum-sheet-alt);
 }
 
 .editor-toolbar {
   flex: 0 0 auto;
-  padding: 8px 14px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--glass-divider);
-  background: rgba(235, 224, 198, 0.82);
+  background: var(--vellum-recessed);
   overflow-x: auto;
 }
 

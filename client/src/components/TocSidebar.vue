@@ -65,10 +65,10 @@ defineEmits(['jump']);
 
 .toc-count {
   font-size: 11px;
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-  background: rgba(196, 154, 69, 0.14);
-  color: var(--gold-700);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--vellum-recessed);
+  color: var(--ink-muted);
   font-weight: 500;
 }
 
@@ -149,8 +149,8 @@ defineEmits(['jump']);
 }
 
 .toc-item.is-active .toc-link {
-  color: var(--gold-700);
+  color: var(--ink-primary);
   font-weight: 600;
-  background: rgba(178, 135, 46, 0.14);
+  background: #eae0cc;
 }
 </style>

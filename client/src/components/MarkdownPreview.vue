@@ -239,7 +239,7 @@ defineExpose({ scrollToHeading });
   flex-direction: column;
   height: 100%;
   min-width: 0;
-  background: rgba(247, 240, 223, 0.84);
+  background: var(--vellum-sheet);
 }
 
 .preview-scroll {

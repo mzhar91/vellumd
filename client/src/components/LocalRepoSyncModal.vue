@@ -415,7 +415,6 @@ const formattedLastSync = computed(() => {
 
 .status-dot.is-connected {
   background: var(--status-saved);
-  box-shadow: 0 0 6px rgba(59, 106, 71, 0.4);
 }
 
 .status-dot.is-paused {
@@ -430,11 +429,11 @@ const formattedLastSync = computed(() => {
   margin-left: auto;
   font-size: 11px;
   font-weight: 500;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: rgba(138, 101, 42, 0.1);
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--vellum-recessed);
   color: var(--ink-secondary);
-  border: 1px solid rgba(138, 101, 42, 0.22);
+  border: 1px solid var(--glass-divider);
 }
 
 .badge-pill.is-gold {
@@ -523,8 +522,8 @@ const formattedLastSync = computed(() => {
   font-size: 11px;
   color: var(--gold-700);
   padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: rgba(178, 135, 46, 0.14);
+  border-radius: 5px;
+  background: rgba(140, 102, 32, 0.12);
 }
 
 .browser-list {

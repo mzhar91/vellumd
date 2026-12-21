@@ -374,9 +374,9 @@ const effectiveExpanded = computed(() => filteredBundle.value.expanded);
 }
 
 .filter-input {
-  height: 31px;
+  height: 30px;
   font-size: 12.5px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 
 .sidebar-scroll {
@@ -424,21 +424,22 @@ const effectiveExpanded = computed(() => filteredBundle.value.expanded);
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px dashed rgba(138, 101, 42, 0.45);
-  background: rgba(252, 247, 234, 0.72);
-  color: var(--gold-700);
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--glass-border-gold);
+  background: var(--vellum-sheet);
+  color: var(--ink-secondary);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease;
+  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
 .upload-foot-btn:hover {
-  background: rgba(242, 230, 200, 0.9);
-  border-color: rgba(120, 83, 17, 0.65);
+  background: var(--vellum-recessed);
+  border-color: var(--gold-500);
+  color: var(--ink-primary);
 }
 
 .upload-foot-btn code {

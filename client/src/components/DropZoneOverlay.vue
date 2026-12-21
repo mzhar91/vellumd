@@ -27,8 +27,8 @@ defineProps({
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(48, 35, 16, 0.42);
-  backdrop-filter: blur(8px);
+  background: rgba(30, 23, 15, 0.42);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -37,22 +37,22 @@ defineProps({
 }
 
 .drop-card {
-  padding: 34px 44px;
+  padding: 32px 40px;
   text-align: center;
-  border: 1.5px dashed rgba(138, 101, 42, 0.62);
+  border: 1.5px dashed var(--glass-border-gold);
 }
 
 .drop-icon {
-  width: 54px;
-  height: 54px;
-  margin: 0 auto 14px;
-  border-radius: 16px;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--gold-700);
-  background: rgba(178, 135, 46, 0.16);
-  border: 1px solid rgba(138, 101, 42, 0.34);
+  color: var(--gold-600);
+  background: var(--vellum-sheet-alt);
+  border: 1px solid var(--glass-divider);
 }
 
 .drop-card h3 {

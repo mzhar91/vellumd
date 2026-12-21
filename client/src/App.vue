@@ -769,8 +769,8 @@ onUnmounted(() => {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
-  gap: 12px;
-  padding: 4px 16px 14px;
+  gap: 10px;
+  padding: 4px 12px 12px;
 }
 
 .main-stage {
@@ -793,34 +793,34 @@ onUnmounted(() => {
 }
 
 .split-resizer {
-  flex: 0 0 9px;
+  flex: 0 0 5px;
   cursor: col-resize;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(218, 202, 168, 0.55);
+  background: var(--vellum-recessed);
   border-left: 1px solid var(--glass-divider);
   border-right: 1px solid var(--glass-divider);
-  transition: background 150ms ease;
+  transition: background 120ms ease;
 }
 
 .split-resizer:hover {
-  background: rgba(178, 135, 46, 0.28);
+  background: #dfd3bc;
 }
 
 .split-handle {
-  width: 3px;
-  height: 36px;
-  border-radius: 99px;
-  background: rgba(138, 101, 42, 0.45);
+  width: 2px;
+  height: 28px;
+  border-radius: 2px;
+  background: rgba(115, 82, 22, 0.35);
 }
 
 .status-footer {
   flex: 0 0 auto;
-  height: 31px;
-  padding: 0 16px;
+  height: 30px;
+  padding: 0 14px;
   border-top: 1px solid var(--glass-divider);
-  background: rgba(235, 223, 196, 0.84);
+  background: var(--vellum-sheet-alt);
   display: flex;
   align-items: center;
   justify-content: space-between;

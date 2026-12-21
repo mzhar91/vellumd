@@ -1,11 +1,11 @@
 <template>
   <Teleport to="body">
     <Transition name="vellum-modal">
-      <div v-if="open" class="vellum-modal-backdrop zoom-backdrop no-print" @click.self="$emit('close')">
+      <div v-if="open" class="vellum-modal-backdrop zoom-backdrop no-print">
         <div class="zoom-dialog vellum-modal-card" role="dialog" aria-modal="true" aria-label="Mermaid Diagram Viewer">
           <div class="vellum-modal-head zoom-head">
             <span class="vellum-modal-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="8" cy="8" r="5" />
                 <line x1="12" y1="12" x2="15.5" y2="15.5" />
                 <line x1="8" y1="5.8" x2="8" y2="10.2" />
@@ -14,7 +14,7 @@
             </span>
 
             <div class="vellum-modal-heading">
-              <span class="vellum-modal-eyebrow">Interactive Diagram · Scroll to zoom · Drag to pan</span>
+              <span class="vellum-modal-eyebrow">Scroll to zoom · Drag to pan</span>
               <h3 class="vellum-modal-title">Mermaid Viewer</h3>
             </div>
 
@@ -66,15 +66,16 @@
 
             <button
               type="button"
-              class="glass-btn glass-btn-icon"
-              title="Close (Esc)"
+              class="glass-btn glass-btn-gold zoom-close-btn"
+              title="Close diagram viewer"
               aria-label="Close diagram viewer"
               @click="$emit('close')"
             >
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
                 <line x1="4" y1="4" x2="12" y2="12" />
                 <line x1="12" y1="4" x2="4" y2="12" />
               </svg>
+              <span>Close</span>
             </button>
           </div>
 
@@ -195,10 +196,7 @@ function onPanEnd() {
 
 function onKeydown(event) {
   if (!props.open) return;
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    emit('close');
-  } else if (event.key === '+' || event.key === '=') {
+  if (event.key === '+' || event.key === '=') {
     event.preventDefault();
     zoomBy(0.1);
   } else if (event.key === '-' || event.key === '_') {
@@ -275,18 +273,28 @@ onUnmounted(() => {
 
 <style scoped>
 .zoom-backdrop {
-  padding: 16px;
+  padding: 0;
+  background: var(--vellum-sheet);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .zoom-dialog {
-  width: min(1360px, calc(100vw - 32px));
-  height: min(900px, calc(100vh - 32px));
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
 }
 
 .zoom-head {
   flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--glass-bg);
 }
 
 .zoom-controls {
@@ -294,6 +302,10 @@ onUnmounted(() => {
   align-items: center;
   gap: 5px;
   margin-right: 4px;
+}
+
+.zoom-close-btn {
+  padding: 0 12px;
 }
 
 .zoom-ctrl-btn {
@@ -310,7 +322,7 @@ onUnmounted(() => {
   padding: 0 9px;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--gold-700);
+  color: var(--ink-primary);
 }
 
 .zoom-stage {
@@ -324,8 +336,8 @@ onUnmounted(() => {
   cursor: grab;
   user-select: none;
   background:
-    radial-gradient(circle at 1px 1px, rgba(138, 101, 42, 0.16) 1px, transparent 0) 0 0 / 24px 24px,
-    #f5ecd7;
+    radial-gradient(circle at 1px 1px, rgba(115, 82, 22, 0.14) 1px, transparent 0) 0 0 / 24px 24px,
+    var(--vellum-sheet);
 }
 
 .zoom-stage.is-dragging {

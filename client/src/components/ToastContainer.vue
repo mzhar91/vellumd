@@ -4,7 +4,7 @@
       <div
         v-for="toast in toasts"
         :key="toast.id"
-        class="toast-item glass-modal"
+        class="toast-item"
         :class="`is-${toast.type}`"
       >
         <span class="toast-dot"></span>
@@ -36,28 +36,31 @@ defineProps({
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 10px 15px;
-  border-radius: var(--radius-pill);
-  font-size: 13px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: #261f17;
+  border: 1px solid #3c3125;
+  box-shadow: 0 8px 24px rgba(30, 23, 15, 0.2);
+  font-size: 12.5px;
   font-weight: 500;
-  color: var(--ink-primary);
+  color: #faf6ec;
   pointer-events: auto;
 }
 
 .toast-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--gold-500);
+  background: #c8ab6a;
   flex: 0 0 auto;
 }
 
 .toast-item.is-success .toast-dot {
-  background: var(--status-saved);
+  background: #67a879;
 }
 
 .toast-item.is-error .toast-dot {
-  background: var(--status-danger);
+  background: #e06d60;
 }
 
 .toast-enter-active,

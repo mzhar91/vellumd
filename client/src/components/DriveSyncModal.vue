@@ -287,7 +287,6 @@ function handleConnectClick() {
 .status-dot.is-local,
 .status-dot.is-connected {
   background: var(--status-saved);
-  box-shadow: 0 0 6px rgba(59, 106, 71, 0.4);
 }
 
 .status-dot.is-idle {
@@ -298,11 +297,11 @@ function handleConnectClick() {
   margin-left: auto;
   font-size: 11px;
   font-weight: 500;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: rgba(138, 101, 42, 0.1);
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--vellum-recessed);
   color: var(--ink-secondary);
-  border: 1px solid rgba(138, 101, 42, 0.22);
+  border: 1px solid var(--glass-divider);
 }
 
 .badge-pill.is-gold {
@@ -362,10 +361,10 @@ function handleConnectClick() {
   font-family: var(--font-mono);
   font-size: 10.5px;
   padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: rgba(107, 196, 133, 0.12);
+  border-radius: 5px;
+  background: rgba(52, 99, 66, 0.1);
   color: var(--status-saved);
-  border: 1px solid rgba(107, 196, 133, 0.24);
+  border: 1px solid rgba(52, 99, 66, 0.22);
   flex: 0 0 auto;
 }
 

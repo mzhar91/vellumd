@@ -126,10 +126,10 @@ watch(
 <style scoped>
 .tabs-bar {
   flex: 0 0 auto;
-  height: 38px;
+  height: 36px;
   display: flex;
   align-items: stretch;
-  background: rgba(227, 214, 184, 0.88);
+  background: var(--vellum-recessed);
   border-bottom: 1px solid var(--glass-divider);
   user-select: none;
 }
@@ -164,13 +164,13 @@ watch(
 }
 
 .tab-item:hover {
-  background: rgba(246, 238, 219, 0.55);
+  background: rgba(250, 246, 236, 0.55);
   color: var(--ink-primary);
 }
 
 .tab-item.is-active {
-  background: #f6eedb;
-  color: var(--gold-700);
+  background: var(--vellum-sheet);
+  color: var(--ink-primary);
   font-weight: 600;
 }
 
@@ -181,7 +181,7 @@ watch(
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--gold-500), var(--gold-400), var(--gold-500));
+  background: var(--gold-500);
 }
 
 .tab-item.is-active::after {
@@ -191,7 +191,7 @@ watch(
   left: 0;
   right: 0;
   height: 1px;
-  background: #f6eedb;
+  background: var(--vellum-sheet);
 }
 
 .tab-icon {
@@ -268,11 +268,10 @@ watch(
 }
 
 .tab-dirty-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--status-dirty);
-  box-shadow: 0 0 4px rgba(168, 107, 24, 0.4);
 }
 
 .tab-item.is-dirty .tab-close-btn:hover .tab-dirty-dot,

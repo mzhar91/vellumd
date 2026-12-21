@@ -175,16 +175,16 @@ function handleClick() {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 31px;
+  height: 30px;
   padding-right: 8px;
   margin: 1px 0;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid transparent;
   color: var(--ink-secondary);
   font-size: 13px;
   cursor: pointer;
   user-select: none;
-  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background 110ms ease, color 110ms ease;
 }
 
 .tree-row:hover {
@@ -193,10 +193,9 @@ function handleClick() {
 }
 
 .tree-row.is-active {
-  background: linear-gradient(180deg, rgba(255, 251, 241, 0.92) 0%, rgba(238, 224, 192, 0.85) 100%);
-  border-color: rgba(138, 101, 42, 0.34);
-  box-shadow: 0 1px 5px rgba(68, 48, 20, 0.09), inset 0 1px 0 rgba(255, 253, 246, 0.9);
-  color: var(--gold-700);
+  background: #e7dcc6;
+  border-color: transparent;
+  color: var(--ink-primary);
   font-weight: 600;
 }
 

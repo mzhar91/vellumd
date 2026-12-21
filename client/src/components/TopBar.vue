@@ -385,14 +385,14 @@ onUnmounted(() => {
 
 <style scoped>
 .topbar-shell {
-  padding: 12px 16px 8px;
+  padding: 10px 12px 6px;
   flex: 0 0 auto;
   z-index: 30;
 }
 
 .topbar-inner {
-  height: 56px;
-  padding: 0 12px;
+  height: 48px;
+  padding: 0 10px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -426,18 +426,15 @@ onUnmounted(() => {
 }
 
 .brand-emblem {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: #191917;
-  border: 1.5px solid rgba(147, 106, 27, 0.58);
-  box-shadow:
-    0 2px 8px rgba(62, 43, 17, 0.24),
-    0 0 0 2px rgba(255, 250, 236, 0.65);
+  border: 1px solid rgba(140, 102, 32, 0.42);
 }
 
 .brand-logo-img {
@@ -450,25 +447,25 @@ onUnmounted(() => {
 
 .brand-name {
   font-family: var(--font-serif);
-  font-size: 17.5px;
+  font-size: 16.5px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
   color: var(--ink-primary);
   white-space: nowrap;
 }
 
 .brand-md {
   font-family: var(--font-sans);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--gold-700);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
   padding: 1px 5px;
-  border-radius: 5px;
-  background: rgba(178, 135, 46, 0.16);
-  border: 1px solid rgba(138, 101, 42, 0.28);
+  border-radius: 4px;
+  background: var(--vellum-recessed);
+  border: 1px solid var(--glass-divider);
   vertical-align: middle;
-  margin-left: 2px;
+  margin-left: 3px;
 }
 
 .topbar-sep {
@@ -513,45 +510,50 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
   font-size: 11px;
   font-weight: 500;
-  color: var(--status-saved);
-  background: rgba(59, 106, 71, 0.1);
-  border: 1px solid rgba(59, 106, 71, 0.24);
+  color: var(--ink-muted);
+  background: transparent;
+  border: 1px solid transparent;
   flex: 0 0 auto;
 }
 
 .save-pill.is-dirty {
   color: var(--status-dirty);
-  background: rgba(168, 107, 24, 0.12);
-  border-color: rgba(168, 107, 24, 0.28);
+  background: rgba(159, 101, 23, 0.09);
+  border-color: rgba(159, 101, 23, 0.22);
 }
 
 .save-pill.is-saving {
   color: var(--gold-600);
-  background: rgba(178, 135, 46, 0.14);
+  background: rgba(140, 102, 32, 0.08);
 }
 
 .save-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  background: var(--status-saved);
+}
+
+.save-pill.is-dirty .save-dot,
+.save-pill.is-saving .save-dot {
   background: currentColor;
 }
 
 .kbd-hint {
   font-family: var(--font-sans);
   font-size: 10.5px;
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: rgba(138, 101, 42, 0.12);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--vellum-recessed);
   color: var(--ink-muted);
-  border: 1px solid rgba(138, 101, 42, 0.22);
+  border: 1px solid var(--glass-divider);
 }
 
-/* Overflow Menu & Parchment Dropdown */
+/* Overflow Menu & Flat Editorial Dropdown */
 .menu-anchor {
   position: relative;
   flex: 0 0 auto;
@@ -565,10 +567,10 @@ onUnmounted(() => {
   position: absolute;
   top: 5px;
   right: 5px;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  border: 1.5px solid #f4ead3;
+  border: 1.5px solid var(--glass-bg);
 }
 
 .menu-status-dot.is-synced {
@@ -577,56 +579,52 @@ onUnmounted(() => {
 
 .menu-status-dot.is-update {
   background: var(--status-dirty);
-  box-shadow: 0 0 6px rgba(168, 107, 24, 0.6);
 }
 
 .vellum-dropdown {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   right: 0;
-  width: 248px;
+  width: 244px;
   max-width: calc(100vw - 24px);
-  padding: 7px;
-  border-radius: 16px;
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgba(255, 252, 244, 0.92) 0%, transparent 65%),
-    linear-gradient(180deg, #faf3e4 0%, #efe2c6 100%);
-  border: 1px solid rgba(138, 101, 42, 0.36);
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--vellum-sheet);
+  border: 1px solid var(--glass-border-gold);
   box-shadow:
-    0 18px 44px rgba(48, 33, 12, 0.24),
-    0 2px 8px rgba(48, 33, 12, 0.12),
-    inset 0 1px 0 rgba(255, 252, 244, 0.9);
+    0 12px 32px rgba(34, 25, 14, 0.14),
+    0 2px 6px rgba(34, 25, 14, 0.06);
   z-index: 50;
 }
 
 .menu-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .menu-group-label {
-  padding: 4px 9px 3px;
+  padding: 4px 8px 3px;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--gold-600);
+  letter-spacing: 0.07em;
+  color: var(--ink-muted);
 }
 
 .menu-divider {
   height: 1px;
-  margin: 6px 6px;
+  margin: 5px 4px;
   background: var(--glass-divider);
 }
 
 .menu-item {
   appearance: none;
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
   width: 100%;
-  padding: 7px 9px;
-  border-radius: 10px;
+  padding: 7px 8px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -635,18 +633,21 @@ onUnmounted(() => {
   color: var(--ink-primary);
   cursor: pointer;
   text-align: left;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background 110ms ease, color 110ms ease;
 }
 
 .menu-item svg {
-  color: var(--gold-600);
+  color: var(--ink-muted);
   flex: 0 0 auto;
 }
 
 .menu-item:hover:not(:disabled) {
-  background: rgba(178, 135, 46, 0.15);
-  border-color: rgba(138, 101, 42, 0.24);
-  color: var(--gold-700);
+  background: var(--vellum-recessed);
+  color: var(--ink-primary);
+}
+
+.menu-item:hover:not(:disabled) svg {
+  color: var(--ink-primary);
 }
 
 .menu-item:disabled {
@@ -664,21 +665,21 @@ onUnmounted(() => {
 
 .menu-pill {
   font-size: 10.5px;
-  font-weight: 600;
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-  background: rgba(138, 101, 42, 0.12);
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--vellum-recessed);
   color: var(--ink-muted);
   flex: 0 0 auto;
 }
 
 .menu-pill.is-green {
-  background: rgba(59, 106, 71, 0.14);
+  background: rgba(52, 99, 66, 0.12);
   color: var(--status-saved);
 }
 
 .menu-pill.is-amber {
-  background: rgba(168, 107, 24, 0.18);
+  background: rgba(159, 101, 23, 0.14);
   color: var(--status-dirty);
 }
 
@@ -713,8 +714,8 @@ onUnmounted(() => {
     padding: 8px 10px 6px;
   }
   .topbar-inner {
-    height: 52px;
-    padding: 0 10px;
+    height: 46px;
+    padding: 0 8px;
     grid-template-columns: auto 1fr auto;
     gap: 6px;
   }
@@ -722,7 +723,7 @@ onUnmounted(() => {
     display: none;
   }
   .search-trigger {
-    width: 32px;
+    width: 30px;
     padding: 0;
   }
   .save-btn {
