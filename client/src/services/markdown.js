@@ -1,6 +1,7 @@
 import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js/lib/common';
 import DOMPurify from 'dompurify';
+import katex from 'katex';
 
 const SAFE_URI_RE = /^(?:(?:https?|mailto):|#|\/(?!\/)|\.\.?\/)/i;
 
@@ -77,12 +78,188 @@ const SANITIZE_CONFIG = {
     'strong', 'em', 'del', 's', 'code', 'pre', 'kbd', 'sup', 'sub', 'mark',
     'a', 'img',
     'table', 'thead', 'tbody', 'tr', 'th', 'td',
-    'div', 'span', 'button', 'details', 'summary'
+    'div', 'span', 'button', 'details', 'summary',
+    // Safe MathML tags (DOMPurify mathMl allowlist; <semantics>/<annotation> excluded)
+    'math', 'menclose', 'merror', 'mfenced', 'mfrac', 'mi', 'mmultiscripts',
+    'mn', 'mo', 'mover', 'mpadded', 'mphantom', 'mroot', 'mrow', 'ms',
+    'mspace', 'msqrt', 'mstyle', 'msub', 'msup', 'msubsup', 'mtable',
+    'mtd', 'mtext', 'mtr', 'munder', 'munderover', 'mprescripts'
   ],
-  ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'id', 'class', 'target', 'rel', 'type', 'aria-label', 'open'],
+  ALLOWED_ATTR: [
+    'href', 'title', 'alt', 'src', 'id', 'class', 'target', 'rel', 'type', 'aria-label', 'open',
+    // Safe MathML layout & notation attributes
+    'xmlns', 'display', 'displaystyle', 'mathvariant', 'stretchy', 'fence', 'separator',
+    'lspace', 'rspace', 'accent', 'accentunder', 'movablelimits', 'largeop', 'symmetric',
+    'minsize', 'maxsize', 'linethickness', 'columnalign', 'rowalign', 'columnspacing',
+    'rowspacing', 'columnlines', 'rowlines', 'columnspan', 'rowspan', 'notation', 'width', 'height', 'depth'
+  ],
   ALLOW_DATA_ATTR: false,
   ALLOWED_URI_REGEXP: SAFE_URI_RE
 };
+
+function renderLatexMath(tex, displayMode = false) {
+  try {
+    const rendered = katex.renderToString(tex, {
+      displayMode,
+      output: 'mathml',
+      throwOnError: false,
+      strict: false,
+      trust: false
+    });
+    // Strip <annotation> and unwrap <semantics> so DOMPurify preserves pure safe MathML
+    // without leaking raw TeX source or exposing annotation-xml mXSS vectors.
+    const cleanMathMl = rendered
+      .replace(/<annotation\b[^>]*>[\s\S]*?<\/annotation>/gi, '')
+      .replace(/<\/?semantics>/gi, '');
+    const cls = displayMode ? 'md-math-block' : 'md-math-inline';
+    const tag = displayMode ? 'div' : 'span';
+    return `<${tag} class="${cls}">${cleanMathMl}</${tag}>`;
+  } catch {
+    return displayMode
+      ? `<div class="md-math-block"><code>${escapeHtml(tex)}</code></div>`
+      : `<code class="md-math-inline">${escapeHtml(tex)}</code>`;
+  }
+}
+
+function cleanHeadingTextForToc(rawText) {
+  if (!rawText || !rawText.includes('$')) return rawText;
+  return rawText.replace(/\$\$([^\n$]+?)\$\$|\$([^\s$](?:[^\n$]*?[^\s$])?)\$/g, (full, blockTex, inlineTex) => {
+    const tex = (blockTex ?? inlineTex ?? '').trim();
+    if (!tex) return full;
+    try {
+      const rendered = katex
+        .renderToString(tex, { output: 'mathml', throwOnError: false, strict: false, trust: false })
+        .replace(/<annotation\b[^>]*>[\s\S]*?<\/annotation>/gi, '')
+        .replace(/<[^>]+>/g, '');
+      return rendered || tex;
+    } catch {
+      return tex;
+    }
+  });
+}
+
+function isEscaped(src, pos) {
+  let backslashes = 0;
+  let i = pos - 1;
+  while (i >= 0 && src.charCodeAt(i) === 0x5c) {
+    backslashes++;
+    i--;
+  }
+  return backslashes % 2 === 1;
+}
+
+// LaTeX / Obsidian Math plugin ($...$ inline & $$...$$ display blocks)
+function obsidianMathPlugin(md) {
+  // Block math: $$ ... $$ (single-line or multi-line)
+  md.block.ruler.after('blockquote', 'obsidian_math_block', (state, startLine, endLine, silent) => {
+    const startPos = state.bMarks[startLine] + state.tShift[startLine];
+    const maxPos = state.eMarks[startLine];
+    if (startPos + 2 > maxPos) return false;
+    if (state.src.slice(startPos, startPos + 2) !== '$$') return false;
+
+    const firstLineRest = state.src.slice(startPos + 2, maxPos);
+
+    // Single-line display math: $$ ... $$
+    const sameLineClose = firstLineRest.trimEnd();
+    if (sameLineClose.length >= 2 && sameLineClose.endsWith('$$')) {
+      const inner = sameLineClose.slice(0, -2).trim();
+      if (!inner) return false;
+      if (silent) return true;
+      state.line = startLine + 1;
+      const token = state.push('obsidian_math_block', 'div', 0);
+      token.block = true;
+      token.content = inner;
+      token.map = [startLine, state.line];
+      return true;
+    }
+
+    // Multi-line display math
+    let nextLine = startLine + 1;
+    let found = false;
+    let lastLineContent = '';
+    for (; nextLine < endLine; nextLine++) {
+      const lineStart = state.bMarks[nextLine] + state.tShift[nextLine];
+      const lineEnd = state.eMarks[nextLine];
+      const lineText = state.src.slice(lineStart, lineEnd);
+      const closeIdx = lineText.indexOf('$$');
+      if (closeIdx !== -1) {
+        lastLineContent = lineText.slice(0, closeIdx);
+        found = true;
+        break;
+      }
+    }
+    if (!found) return false;
+    if (silent) return true;
+
+    const bodyLines = [];
+    if (firstLineRest.trim()) bodyLines.push(firstLineRest);
+    if (nextLine > startLine + 1) {
+      bodyLines.push(state.getLines(startLine + 1, nextLine, state.tShift[startLine], false).replace(/\n$/, ''));
+    }
+    if (lastLineContent.trim()) bodyLines.push(lastLineContent);
+
+    state.line = nextLine + 1;
+    const token = state.push('obsidian_math_block', 'div', 0);
+    token.block = true;
+    token.content = bodyLines.join('\n').trim();
+    token.map = [startLine, state.line];
+    return true;
+  }, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
+
+  // Inline math: $$ ... $$ or $ ... $ (with currency safeguards so "$5 and $10" stays plain text)
+  md.inline.ruler.after('backticks', 'obsidian_math_inline', (state, silent) => {
+    const start = state.pos;
+    const src = state.src;
+    if (src.charCodeAt(start) !== 0x24) return false; // '$'
+    if (isEscaped(src, start)) return false;
+
+    const isDouble = src.charCodeAt(start + 1) === 0x24;
+    const delimLen = isDouble ? 2 : 1;
+    const contentStart = start + delimLen;
+    if (contentStart >= state.posMax) return false;
+
+    // Single-$ inline math cannot start with whitespace (protects "$ 5")
+    if (!isDouble && /[\s]/.test(src.charAt(contentStart))) return false;
+
+    let pos = contentStart;
+    while (pos < state.posMax) {
+      const ch = src.charCodeAt(pos);
+      if (ch === 0x0a || (!isDouble && ch === 0x60)) return false; // Stay on one line & never cross code backticks
+      if (ch === 0x24 && !isEscaped(src, pos)) {
+        if (isDouble) {
+          if (src.charCodeAt(pos + 1) !== 0x24) {
+            pos++;
+            continue;
+          }
+        } else {
+          // If we encounter another currency-like "$10" or invalid closing "$", abort instead of
+          // scanning past into later math expressions on the same line.
+          const prevChar = src.charAt(pos - 1);
+          const nextChar = src.charAt(pos + 1);
+          if (/[\s]/.test(prevChar) || nextChar === '$' || /[0-9]/.test(nextChar)) {
+            return false;
+          }
+        }
+
+        const inner = src.slice(contentStart, pos).trim();
+        if (!inner) return false;
+
+        if (!silent) {
+          const token = state.push(isDouble ? 'obsidian_math_block' : 'obsidian_math_inline', '', 0);
+          token.content = inner;
+        }
+        state.pos = pos + delimLen;
+        return true;
+      }
+      pos++;
+    }
+
+    return false;
+  });
+
+  md.renderer.rules.obsidian_math_inline = (tokens, idx) => renderLatexMath(tokens[idx].content, false);
+  md.renderer.rules.obsidian_math_block = (tokens, idx) => renderLatexMath(tokens[idx].content, true);
+}
 
 // Extract leading Obsidian YAML frontmatter (---\n...\n---)
 function extractFrontmatter(source) {
@@ -444,6 +621,7 @@ export function renderMarkdown(source) {
     typographer: true
   });
 
+  md.use(obsidianMathPlugin);
   md.use(obsidianCalloutPlugin);
   md.use(obsidianInlinePlugin);
 
@@ -513,7 +691,7 @@ export function renderMarkdown(source) {
     const token = tokens[idx];
     const level = Number(token.tag.slice(1));
     const inlineToken = tokens[idx + 1];
-    const headingText = inlineToken ? inlineToken.content.trim() : '';
+    const headingText = inlineToken ? cleanHeadingTextForToc(inlineToken.content.trim()) : '';
 
     const baseSlug = slugifyHeading(headingText);
     const seen = slugCounts.get(baseSlug) || 0;

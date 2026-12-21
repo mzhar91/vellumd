@@ -431,6 +431,33 @@
   color: var(--gold-700);
 }
 
+/* LaTeX / Obsidian Math (KaTeX MathML) */
+.md-prose .md-math-inline {
+  display: inline-block;
+  padding: 0 0.08em;
+  vertical-align: baseline;
+}
+
+.md-prose .md-math-block {
+  display: block;
+  margin: 1.25rem 0;
+  padding: 14px 18px;
+  overflow-x: auto;
+  text-align: center;
+  border-radius: var(--radius-sm);
+  background: var(--vellum-sheet-alt);
+  border: 1px solid var(--glass-divider);
+}
+
+.md-prose math {
+  font-size: 1.04em;
+  color: var(--ink-primary);
+}
+
+.md-prose .md-math-block math {
+  font-size: 1.12em;
+}
+
 /* Blockquotes */
 .md-prose blockquote {
   margin: 1.25rem 0;

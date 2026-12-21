@@ -60,6 +60,12 @@ export function exportDocumentAsHtml(fileName, markdownSource) {
       border: 1.5px solid #8a652a; border-radius: 4px; font-size: 11px; background: #fffbf1;
     }
     .task-checkbox.is-checked { background: #92691a; color: #fffcf4; font-weight: 700; }
+    .md-math-inline { display: inline-block; padding: 0 0.08em; }
+    .md-math-block {
+      display: block; margin: 1.2rem 0; padding: 14px 18px; overflow-x: auto; text-align: center;
+      border-radius: 7px; background: #f4ede0; border: 1px solid #e1d6c2;
+    }
+    math { font-size: 1.04em; color: #261f17; }
     @media print {
       body { background: #fff; color: #111; padding: 0; }
       article { background: #fff; box-shadow: none; border: 0; padding: 0; }

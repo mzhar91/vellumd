@@ -128,4 +128,31 @@ describe('Browser Storage Validation Suite', () => {
     );
     assert.match(html, /class="md-wikilink" href="#wikilink:Security-Architecture"[^>]*>Security-Architecture<\/a>/);
   });
+
+  it('renders LaTeX/Obsidian inline and block math while keeping currency and code spans intact', () => {
+    const md = [
+      '## Flow A $\\rightarrow$ B',
+      '',
+      'Step 1 $\\rightarrow$ Step 2 $\\Rightarrow$ Done, with $O(n \\log n)$ and $\\le 10$.',
+      '',
+      'Price is $5 and $10, then X $\\leftarrow$ Y, and literal code `$\\rightarrow$` stays raw.',
+      '',
+      '$$',
+      '\\frac{a + b}{c^2} \\ge 1',
+      '$$'
+    ].join('\n');
+
+    const { html, toc } = renderMarkdown(md);
+    assert.match(html, /class="md-math-inline"/);
+    assert.match(html, /<mo>→<\/mo>/);
+    assert.match(html, /<mo>⇒<\/mo>/);
+    assert.match(html, /<mo>≤<\/mo>/);
+    assert.match(html, /class="md-math-block"/);
+    assert.match(html, /<mfrac>/);
+    assert.ok(!html.includes('<annotation'), 'Raw TeX <annotation> must be stripped to avoid leaking text');
+    assert.ok(html.includes('Price is $5 and $10'), 'Currency amounts must not be parsed as math');
+    assert.match(html, /<mo>←<\/mo>/);
+    assert.ok(html.includes('<code>$\\rightarrow$</code>'), 'Inline code math must stay literal');
+    assert.equal(toc[0]?.text, 'Flow A → B');
+  });
 });
