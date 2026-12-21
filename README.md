@@ -28,7 +28,7 @@ Menjalankan 1 perintah di bawah ini akan otomatis:
    - **macOS**: `~/Desktop/Vellum MD.command`
    - **Linux**: `~/Desktop/Vellum MD.desktop` (+ menu aplikasi `~/.local/share/applications/vellum-md.desktop`)
    - **Windows**: `Desktop\Vellum MD.lnk` (dengan ikon Vellum MD)
-4. Langsung menjalankan **Vellum MD** di `http://127.0.0.1:5173` dan membuka browser.
+4. Langsung menjalankan **Vellum MD** di `http://127.0.0.1:1710` dan membuka browser.
 
 ### macOS & Linux
 
@@ -73,7 +73,7 @@ Setelah terpasang, kamu cukup **double-click shortcut `Vellum MD` di Desktop** k
    - Under **Test users**, add your Gmail address (free Testing mode supports up to 100 test users without review).
 4. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
    - Application type: **Web application**.
-   - Add your dev/prod URLs under **Authorized JavaScript origins** (e.g. `http://127.0.0.1:5173`, `https://your-site.pages.dev`).
+   - Add your dev/prod URLs under **Authorized JavaScript origins** (e.g. `http://127.0.0.1:1710`, `https://your-site.pages.dev`).
 5. Copy the generated Client ID into `.env`:
 
 ```env
@@ -90,13 +90,13 @@ VITE_GOOGLE_CLIENT_ID=1234567890-xxxx.apps.googleusercontent.com
 # Install dependencies (requires Node.js >= 22)
 npm install
 
-# Run pure-static Vite dev server (http://127.0.0.1:5173)
+# Run pure-static Vite dev server (http://127.0.0.1:1710)
 npm run dev
 
 # Build static production bundle into dist/
 npm run build
 
-# Preview built static site locally (http://127.0.0.1:4173)
+# Preview built static site locally (http://127.0.0.1:1710)
 npm run preview
 
 # Run automated tests

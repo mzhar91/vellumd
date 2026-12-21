@@ -16,7 +16,7 @@ export function loadConfig(overrides = {}) {
   fs.mkdirSync(resolvedDocsRoot, { recursive: true });
   const docsRoot = fs.realpathSync(resolvedDocsRoot);
 
-  const clientOrigin = overrides.clientOrigin ?? process.env.CLIENT_ORIGIN ?? 'http://localhost:5173';
+  const clientOrigin = overrides.clientOrigin ?? process.env.CLIENT_ORIGIN ?? 'http://127.0.0.1:1710';
   const distDir = path.join(PROJECT_ROOT, 'dist');
 
   return {
@@ -27,8 +27,8 @@ export function loadConfig(overrides = {}) {
     distDir,
     allowedDevOrigins: new Set([
       clientOrigin,
-      'http://localhost:5173',
-      'http://127.0.0.1:5173'
+      'http://localhost:1710',
+      'http://127.0.0.1:1710'
     ]),
     maxFileBytes: 2 * 1024 * 1024, // 2 MB max per markdown document
     maxTreeDepth: 10,

@@ -19,7 +19,7 @@ INSTALL_DIR="${VELLUM_DIR:-$HOME/.vellum-md}"
 LOCAL_REPO_PATH_ARG="${VELLUM_LOCAL_REPO:-}"
 CREATE_SHORTCUT=1
 AUTO_RUN=1
-APP_URL="http://127.0.0.1:5173"
+APP_URL="http://127.0.0.1:1710"
 
 # Styled terminal output (safe fallback when not a TTY)
 if [[ -t 1 ]]; then
@@ -287,7 +287,7 @@ is_server_up() {
 
 cd "$INSTALL_DIR"
 
-# If already running, just open the browser instead of failing on port 5173
+# If already running, just open the browser instead of failing on port 1710
 if is_server_up; then
   echo "Vellum MD is already running at $APP_URL — opening browser..."
   open_browser

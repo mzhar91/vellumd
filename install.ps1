@@ -20,7 +20,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$AppUrl = "http://127.0.0.1:5173"
+$AppUrl = "http://127.0.0.1:1710"
 
 function Write-Info([string]$msg) { Write-Host "[Vellum MD] $msg" -ForegroundColor Yellow }
 function Write-Ok([string]$msg)   { Write-Host "[OK] $msg" -ForegroundColor Green }

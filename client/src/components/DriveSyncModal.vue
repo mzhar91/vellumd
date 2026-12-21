@@ -212,7 +212,7 @@ onUnmounted(() => {
 const effectiveClientId = computed(() => (draftClientId.value || props.clientId || '').trim());
 
 const currentOrigin = computed(() => {
-  if (typeof window === 'undefined') return 'http://localhost:5173';
+  if (typeof window === 'undefined') return 'http://127.0.0.1:1710';
   return window.location.origin;
 });
 
