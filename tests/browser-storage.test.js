@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeRelativePath, validateMarkdownContent } from '../client/src/services/browserStorage.js';
 import { isLocalRuntime } from '../client/src/services/localRepoSync.js';
+import { parseGitHubRepoInput, decodeBase64Utf8 } from '../client/src/services/githubRepoSync.js';
 import { renderMarkdown } from '../client/src/services/markdown.js';
 
 describe('Browser Storage Validation Suite', () => {
@@ -23,13 +24,21 @@ describe('Browser Storage Validation Suite', () => {
       else globalThis.window = prevWindow;
     }
   });
-  it('accepts valid markdown file and folder paths', () => {
+  it('accepts valid markdown file and folder paths including nested real-world folder names', () => {
     const file = normalizeRelativePath('guides/Markdown-Guide.md', { expectFile: true });
     assert.equal(file.relPath, 'guides/Markdown-Guide.md');
     assert.deepEqual(file.segments, ['guides', 'Markdown-Guide.md']);
 
     const folder = normalizeRelativePath('notes/2026-drafts', { expectFile: false });
     assert.equal(folder.relPath, 'notes/2026-drafts');
+
+    const realWorldSubfolder = normalizeRelativePath('LSI/_archive/v1.2/Phase 1 (Auth)/_overview.md', {
+      expectFile: true
+    });
+    assert.equal(realWorldSubfolder.relPath, 'LSI/_archive/v1.2/Phase 1 (Auth)/_overview.md');
+
+    const dottedSubfolder = normalizeRelativePath('01. Architecture/R&D/build', { expectFile: false });
+    assert.equal(dottedSubfolder.relPath, '01. Architecture/R&D/build');
   });
 
   it('rejects path traversal, hidden files, backslashes, and non-markdown extensions', () => {
@@ -154,5 +163,36 @@ describe('Browser Storage Validation Suite', () => {
     assert.match(html, /<mo>←<\/mo>/);
     assert.ok(html.includes('<code>$\\rightarrow$</code>'), 'Inline code math must stay literal');
     assert.equal(toc[0]?.text, 'Flow A → B');
+  });
+
+  it('parses GitHub repository URLs, subfolder tree links, SSH URLs, and UTF-8 base64 payloads', () => {
+    assert.deepEqual(parseGitHubRepoInput('mzhar91/vellumd'), {
+      owner: 'mzhar91',
+      repo: 'vellumd',
+      branch: '',
+      subpath: ''
+    });
+
+    assert.deepEqual(parseGitHubRepoInput('git@github.com:mzhar91/vellumd.git'), {
+      owner: 'mzhar91',
+      repo: 'vellumd',
+      branch: '',
+      subpath: ''
+    });
+
+    assert.deepEqual(
+      parseGitHubRepoInput('https://github.com/my-org/docs-repo/tree/develop/07-Dev-Handoff/sprint'),
+      {
+        owner: 'my-org',
+        repo: 'docs-repo',
+        branch: 'develop',
+        subpath: '07-Dev-Handoff/sprint'
+      }
+    );
+
+    assert.throws(() => parseGitHubRepoInput('https://evil.example.com/a/b'));
+
+    const encoded = Buffer.from('# Sprint → Catatan — ✓', 'utf8').toString('base64');
+    assert.equal(decodeBase64Utf8(encoded), '# Sprint → Catatan — ✓');
   });
 });

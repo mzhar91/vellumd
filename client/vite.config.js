@@ -16,9 +16,24 @@ const PROJECT_ROOT = path.resolve(__dirname, '..');
 const BRIDGE_PREFIX = '/__vellum_local_repo';
 const UPDATER_PREFIX = '/__vellum_updater';
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const FOLDER_SEGMENT_RE = /^[a-zA-Z0-9][a-zA-Z0-9 _-]{0,79}$/;
-const FILE_SEGMENT_RE = /^[a-zA-Z0-9][a-zA-Z0-9 _.-]{0,119}\.(md|markdown)$/i;
-const IGNORED_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', 'vendor', '__pycache__']);
+const MAX_SCAN_DEPTH = 15;
+const MAX_SCAN_FILES = 5000;
+const INVALID_SEGMENT_CHARS_RE = /[<>:"/\\|?*\x00-\x1F\x7F]/;
+const MARKDOWN_EXT_RE = /\.(md|markdown)$/i;
+const IGNORED_DIRS = new Set(['.git', 'node_modules', 'dist', 'coverage', '__pycache__']);
+
+function isValidFolderSegment(seg) {
+  if (!seg || seg.length > 120) return false;
+  if (seg === '.' || seg === '..' || seg.startsWith('.')) return false;
+  return !INVALID_SEGMENT_CHARS_RE.test(seg);
+}
+
+function isValidFileSegment(seg) {
+  if (!seg || seg.length > 160) return false;
+  if (seg === '.' || seg === '..' || seg.startsWith('.')) return false;
+  if (INVALID_SEGMENT_CHARS_RE.test(seg) || !MARKDOWN_EXT_RE.test(seg)) return false;
+  return seg.replace(MARKDOWN_EXT_RE, '').trim().length > 0;
+}
 
 function sendJson(res, status, payload) {
   res.statusCode = status;
@@ -34,7 +49,7 @@ function normalizeBridgeFilePath(rawPath) {
   const trimmed = rawPath.trim().replace(/^\/+|\/+$/g, '');
   if (!trimmed) throw new Error('Path cannot be empty.');
   const segments = trimmed.split('/');
-  if (segments.length > 10) throw new Error('Path too deep.');
+  if (segments.length > MAX_SCAN_DEPTH) throw new Error('Path too deep.');
 
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
@@ -42,10 +57,10 @@ function normalizeBridgeFilePath(rawPath) {
       throw new Error('Hidden or traversal segment blocked.');
     }
     const isLast = i === segments.length - 1;
-    if (isLast && !FILE_SEGMENT_RE.test(seg)) {
+    if (isLast && !isValidFileSegment(seg)) {
       throw new Error('Only valid .md or .markdown filenames are allowed.');
     }
-    if (!isLast && (!FOLDER_SEGMENT_RE.test(seg) || IGNORED_DIRS.has(seg))) {
+    if (!isLast && (!isValidFolderSegment(seg) || IGNORED_DIRS.has(seg))) {
       throw new Error('Invalid or restricted folder segment.');
     }
   }
@@ -113,8 +128,8 @@ function localRepoReadOnlyDevBridgePlugin(localRepoRoot) {
       server.middlewares.use(BRIDGE_PREFIX, async (req, res, next) => {
         if (!req.url) return next();
 
-        if (req.method !== 'GET') {
-          return sendJson(res, 405, { error: 'Local repo bridge is strictly read-only.' });
+        if (req.method !== 'GET' && !(req.method === 'POST' && req.url.startsWith('/git-pull'))) {
+          return sendJson(res, 405, { error: 'Local repo bridge only allows GET reads and POST /git-pull.' });
         }
         if (req.headers['x-requested-with'] !== 'Vellum-MD') {
           return sendJson(res, 403, { error: 'Missing required local security header.' });
@@ -152,7 +167,7 @@ function localRepoReadOnlyDevBridgePlugin(localRepoRoot) {
                   name: entry.name,
                   path: path.join(activeDir, entry.name)
                 });
-              } else if (entry.isFile() && FILE_SEGMENT_RE.test(entry.name)) {
+              } else if (entry.isFile() && isValidFileSegment(entry.name)) {
                 mdCount++;
               }
             }
@@ -174,29 +189,129 @@ function localRepoReadOnlyDevBridgePlugin(localRepoRoot) {
             });
           }
 
+          if (route === '/git-info') {
+            const activeRoot = resolveRequestedLocalDir(parsedUrl.searchParams.get('dir') || '', rootReal);
+            try {
+              const check = await execFileAsync('git', ['-C', activeRoot, 'rev-parse', '--is-inside-work-tree'], {
+                timeout: 5000,
+                env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+              });
+              if ((check.stdout || '').trim() !== 'true') {
+                return sendJson(res, 200, { isGitRepo: false });
+              }
+              const [branchRes, headRes] = await Promise.all([
+                execFileAsync('git', ['-C', activeRoot, 'rev-parse', '--abbrev-ref', 'HEAD'], {
+                  timeout: 5000,
+                  env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+                }),
+                execFileAsync('git', ['-C', activeRoot, 'rev-parse', '--short', 'HEAD'], {
+                  timeout: 5000,
+                  env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+                })
+              ]);
+              return sendJson(res, 200, {
+                isGitRepo: true,
+                branch: (branchRes.stdout || '').trim(),
+                commit: (headRes.stdout || '').trim()
+              });
+            } catch {
+              return sendJson(res, 200, { isGitRepo: false });
+            }
+          }
+
+          if (req.method === 'POST' && route === '/git-pull') {
+            const activeRoot = resolveRequestedLocalDir(parsedUrl.searchParams.get('dir') || '', rootReal);
+            const check = await execFileAsync('git', ['-C', activeRoot, 'rev-parse', '--is-inside-work-tree'], {
+              timeout: 5000,
+              env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+            });
+            if ((check.stdout || '').trim() !== 'true') {
+              return sendJson(res, 400, { error: 'Selected folder is not a Git repository.' });
+            }
+            const pullRes = await execFileAsync('git', ['-C', activeRoot, 'pull', '--ff-only'], {
+              timeout: 30_000,
+              maxBuffer: 1024 * 1024,
+              env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+            });
+            const [branchRes, headRes] = await Promise.all([
+              execFileAsync('git', ['-C', activeRoot, 'rev-parse', '--abbrev-ref', 'HEAD'], {
+                timeout: 5000,
+                env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+              }),
+              execFileAsync('git', ['-C', activeRoot, 'rev-parse', '--short', 'HEAD'], {
+                timeout: 5000,
+                env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+              })
+            ]);
+            return sendJson(res, 200, {
+              ok: true,
+              branch: (branchRes.stdout || '').trim(),
+              commit: (headRes.stdout || '').trim(),
+              output: (pullRes.stdout || pullRes.stderr || '').trim()
+            });
+          }
+
           if (route === '/list') {
             const activeRoot = resolveRequestedLocalDir(parsedUrl.searchParams.get('dir') || '', rootReal);
             const files = [];
+            const folders = [];
+            const skipped = [];
+            const noteSkipped = (rel, reason) => {
+              if (skipped.length < 50) skipped.push({ path: rel, reason });
+            };
             async function walk(dirAbs, prefix, depth) {
-              if (depth > 10 || files.length >= 1000) return;
-              const dirents = await fsp.readdir(dirAbs, { withFileTypes: true });
+              if (depth > MAX_SCAN_DEPTH || files.length >= MAX_SCAN_FILES) return;
+              let dirents;
+              try {
+                dirents = await fsp.readdir(dirAbs, { withFileTypes: true });
+              } catch {
+                noteSkipped(prefix || '.', 'unreadable');
+                return;
+              }
               for (const entry of dirents) {
-                if (files.length >= 1000) break;
-                if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+                if (files.length >= MAX_SCAN_FILES) break;
                 const childAbs = path.join(dirAbs, entry.name);
                 const childRel = prefix ? `${prefix}/${entry.name}` : entry.name;
+                if (entry.name === '.git' || entry.name === '.DS_Store') continue;
+                if (entry.isSymbolicLink()) {
+                  noteSkipped(childRel, 'symlink');
+                  continue;
+                }
+                if (entry.name.startsWith('.')) {
+                  if (entry.isDirectory()) noteSkipped(childRel, 'hidden-folder');
+                  continue;
+                }
                 if (entry.isDirectory()) {
-                  if (IGNORED_DIRS.has(entry.name) || !FOLDER_SEGMENT_RE.test(entry.name)) continue;
+                  if (IGNORED_DIRS.has(entry.name)) {
+                    noteSkipped(childRel, 'ignored-folder');
+                    continue;
+                  }
+                  if (!isValidFolderSegment(entry.name)) {
+                    noteSkipped(childRel, 'invalid-folder-name');
+                    continue;
+                  }
+                  folders.push(childRel);
                   await walk(childAbs, childRel, depth + 1);
-                } else if (entry.isFile() && FILE_SEGMENT_RE.test(entry.name)) {
-                  const st = await fsp.lstat(childAbs);
-                  if (st.isSymbolicLink() || st.size > MAX_FILE_BYTES) continue;
-                  files.push({
-                    path: childRel,
-                    name: entry.name,
-                    size: st.size,
-                    updatedAt: st.mtime.toISOString()
-                  });
+                } else if (entry.isFile() && isValidFileSegment(entry.name)) {
+                  try {
+                    const st = await fsp.lstat(childAbs);
+                    if (st.isSymbolicLink()) {
+                      noteSkipped(childRel, 'symlink');
+                      continue;
+                    }
+                    if (st.size > MAX_FILE_BYTES) {
+                      noteSkipped(childRel, 'too-large');
+                      continue;
+                    }
+                    files.push({
+                      path: childRel,
+                      name: entry.name,
+                      size: st.size,
+                      updatedAt: st.mtime.toISOString()
+                    });
+                  } catch {
+                    noteSkipped(childRel, 'unreadable');
+                  }
                 }
               }
             }
@@ -204,7 +319,9 @@ function localRepoReadOnlyDevBridgePlugin(localRepoRoot) {
             return sendJson(res, 200, {
               repoName: path.basename(activeRoot),
               repoPath: activeRoot,
-              files
+              folders,
+              files,
+              skipped
             });
           }
 

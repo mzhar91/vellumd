@@ -4,11 +4,24 @@ const STORE_ENTRIES = 'entries';
 const STORE_META = 'meta';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB max per markdown document
-const MAX_TREE_DEPTH = 10;
+const MAX_TREE_DEPTH = 15;
 
-const FOLDER_SEGMENT_RE = /^[a-zA-Z0-9][a-zA-Z0-9 _-]{0,79}$/;
-const FILE_SEGMENT_RE = /^[a-zA-Z0-9][a-zA-Z0-9 _.-]{0,119}\.(md|markdown)$/i;
+const INVALID_SEGMENT_CHARS_RE = /[<>:"/\\|?*\x00-\x1F\x7F]/;
+const MARKDOWN_EXT_RE = /\.(md|markdown)$/i;
 const CONTROL_CHAR_RE = /[\x00-\x1F\x7F]/;
+
+function isValidFolderSegment(seg) {
+  if (!seg || seg.length > 120) return false;
+  if (seg === '.' || seg === '..' || seg.startsWith('.')) return false;
+  return !INVALID_SEGMENT_CHARS_RE.test(seg);
+}
+
+function isValidFileSegment(seg) {
+  if (!seg || seg.length > 160) return false;
+  if (seg === '.' || seg === '..' || seg.startsWith('.')) return false;
+  if (INVALID_SEGMENT_CHARS_RE.test(seg) || !MARKDOWN_EXT_RE.test(seg)) return false;
+  return seg.replace(MARKDOWN_EXT_RE, '').trim().length > 0;
+}
 
 const STARTER_FILES = [
   {
@@ -115,15 +128,15 @@ export function normalizeRelativePath(rawPath, { expectFile = true } = {}) {
     }
     const isLast = i === segments.length - 1;
     if (isLast && expectFile) {
-      if (!FILE_SEGMENT_RE.test(seg)) {
+      if (!isValidFileSegment(seg)) {
         throw new StorageError(
-          'Filename must use letters, numbers, spaces, hyphens, underscores, or dots and end with .md or .markdown.',
+          'Filename must be a valid .md or .markdown name without disallowed path characters.',
           'INVALID_FILENAME'
         );
       }
-    } else if (!FOLDER_SEGMENT_RE.test(seg)) {
+    } else if (!isValidFolderSegment(seg)) {
       throw new StorageError(
-        'Folder names must start with a letter or number and contain only letters, numbers, spaces, hyphens, or underscores.',
+        'Folder names cannot start with a dot or contain disallowed path characters.',
         'INVALID_FOLDERNAME'
       );
     }
@@ -674,12 +687,39 @@ export const browserStorage = {
     return { query, results };
   },
 
-  // Sync helpers used by Google Drive sync service
+  // Sync helpers used by Google Drive & Local Repo sync services
   getAllEntries,
   getMeta,
   setMeta,
 
-  async upsertSyncedFile(rawPath, content, updatedAt, driveFileId = undefined) {
+  async upsertSyncedFolder(rawPath, updatedAt = null) {
+    await ensureSeeded();
+    const { relPath, segments } = normalizeRelativePath(rawPath, { expectFile: false });
+
+    const db = await openDb();
+    const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+    const store = tx.objectStore(STORE_ENTRIES);
+    const ts = updatedAt || new Date().toISOString();
+
+    let created = false;
+    for (let i = 0; i < segments.length; i++) {
+      const folderPath = segments.slice(0, i + 1).join('/');
+      const cur = await reqToPromise(store.get(folderPath));
+      if (!cur) {
+        store.put({
+          path: folderPath,
+          type: 'folder',
+          name: segments[i],
+          updatedAt: ts
+        });
+        if (folderPath === relPath) created = true;
+      }
+    }
+    await txDone(tx);
+    return created;
+  },
+
+  async upsertSyncedFile(rawPath, content, updatedAt, driveFileId = undefined, extraMeta = null) {
     await ensureSeeded();
     const size = validateMarkdownContent(content);
     const { relPath, segments } = normalizeRelativePath(rawPath, { expectFile: true });
@@ -709,10 +749,68 @@ export const browserStorage = {
       content,
       size,
       updatedAt,
-      driveFileId: driveFileId !== undefined ? driveFileId : existing?.driveFileId || null
+      driveFileId: driveFileId !== undefined ? driveFileId : existing?.driveFileId || null,
+      ...(extraMeta && typeof extraMeta === 'object' ? extraMeta : {})
     });
     await txDone(tx);
     await clearTombstone(relPath);
+  },
+
+  async removeEntriesByPaths(paths = []) {
+    if (!paths.length) return 0;
+    await ensureSeeded();
+    const db = await openDb();
+    const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+    const store = tx.objectStore(STORE_ENTRIES);
+    for (const p of paths) {
+      store.delete(p);
+    }
+    await txDone(tx);
+    return paths.length;
+  },
+
+  async resetWorkspace({ includeStarter = false } = {}) {
+    const db = await openDb();
+    const tx = db.transaction([STORE_ENTRIES, STORE_META], 'readwrite');
+    const entriesStore = tx.objectStore(STORE_ENTRIES);
+    const metaStore = tx.objectStore(STORE_META);
+
+    entriesStore.clear();
+    metaStore.clear();
+
+    if (includeStarter) {
+      const now = new Date().toISOString();
+      const createdFolders = new Set();
+      for (const starter of STARTER_FILES) {
+        const { relPath, segments } = normalizeRelativePath(starter.path, { expectFile: true });
+        for (let i = 0; i < segments.length - 1; i++) {
+          const folderPath = segments.slice(0, i + 1).join('/');
+          if (!createdFolders.has(folderPath)) {
+            createdFolders.add(folderPath);
+            entriesStore.put({
+              path: folderPath,
+              type: 'folder',
+              name: segments[i],
+              updatedAt: now
+            });
+          }
+        }
+        const size = validateMarkdownContent(starter.content);
+        entriesStore.put({
+          path: relPath,
+          type: 'file',
+          name: getBaseName(relPath),
+          content: starter.content,
+          size,
+          updatedAt: now
+        });
+      }
+    }
+
+    // Mark seeded=true so an intentionally blank reset stays fresh on reload
+    metaStore.put({ key: 'seeded', value: true });
+    await txDone(tx);
+    seedPromise = Promise.resolve();
   },
 
   async setSyncedTimestamp(relPath, syncedUpdatedAt) {

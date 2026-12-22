@@ -36,9 +36,14 @@
             <template v-if="adapter === 'dev-bridge' && devBridge.available">
               <div class="section-box">
                 <div class="info-row">
-                  <span class="status-dot is-connected"></span>
-                  <strong>{{ savedFolderName || devBridge.repoName }}</strong>
-                  <span class="badge-pill is-gold">Read-Only · Custom Picker</span>
+                  <span class="status-dot" :class="activeBridgePath ? 'is-connected' : 'is-idle'"></span>
+                  <strong>{{ savedFolderName || 'No local folder linked' }}</strong>
+                  <span v-if="gitInfo?.isGitRepo && gitInfo.branch" class="badge-pill">
+                    {{ gitInfo.branch }} · {{ gitInfo.commit }}
+                  </span>
+                  <span class="badge-pill" :class="{ 'is-gold': Boolean(activeBridgePath) }">
+                    {{ activeBridgePath ? 'Linked · Read-Only' : 'Not Linked' }}
+                  </span>
                 </div>
 
                 <div v-if="activeBridgePath" class="path-pill" :title="activeBridgePath">
@@ -46,27 +51,34 @@
                 </div>
 
                 <p class="info-desc">
-                  Reads <code>.md</code> / <code>.markdown</code> files directly from your local repository without any browser
-                  permission popups. Strictly read-only — never edits or deletes files in your repo.
+                  <template v-if="activeBridgePath">
+                    Reads <code>.md</code> / <code>.markdown</code> files directly from your selected local repository without any
+                    browser permission popups. Strictly read-only — never edits or deletes files on disk.
+                  </template>
+                  <template v-else>
+                    Optional localhost-only sync. Click <strong>Browse Local Folder…</strong> to link a folder on your computer,
+                    or use <strong>GitHub Repo Sync</strong> to pull directly from an online repository.
+                  </template>
                 </p>
 
                 <div class="folder-btn-row">
                   <button
                     type="button"
                     class="glass-btn"
+                    :class="{ 'glass-btn-gold': !activeBridgePath }"
                     :disabled="syncing"
                     @click="toggleBrowser"
                   >
-                    {{ browserOpen ? 'Hide Folder Picker' : 'Browse Local Folder…' }}
+                    {{ browserOpen ? 'Hide Folder Picker' : activeBridgePath ? 'Change Local Folder…' : 'Browse Local Folder…' }}
                   </button>
                   <button
-                    v-if="activeBridgePath && devBridge.repoPath && activeBridgePath !== devBridge.repoPath"
+                    v-if="activeBridgePath"
                     type="button"
                     class="glass-btn"
                     :disabled="syncing"
-                    @click="selectAndClose(devBridge.repoPath)"
+                    @click="$emit('unlink-folder')"
                   >
-                    Reset to Default
+                    Unlink
                   </button>
                 </div>
 
@@ -209,22 +221,48 @@
             <div v-if="connected" class="section-box">
               <div v-if="formattedLastSync" class="last-sync-row">
                 Last pulled: <strong>{{ formattedLastSync }}</strong>
+                <span v-if="lastSummary" class="scan-stats">
+                  · {{ lastSummary.totalFolders || 0 }} folders, {{ lastSummary.totalScanned || 0 }} .md files
+                </span>
               </div>
+
+              <details v-if="lastSummary?.skippedItems?.length" class="skipped-box">
+                <summary>
+                  {{ lastSummary.skippedItems.length }} skipped item(s) during scan
+                </summary>
+                <ul class="skipped-list">
+                  <li v-for="(item, idx) in lastSummary.skippedItems" :key="idx">
+                    <code>{{ item.path }}</code>
+                    <span class="skipped-reason">{{ item.reason }}</span>
+                  </li>
+                </ul>
+              </details>
 
               <div class="sync-actions">
                 <button
+                  v-if="adapter === 'dev-bridge' && gitInfo?.isGitRepo"
                   type="button"
                   class="glass-btn glass-btn-gold"
-                  :disabled="syncing"
-                  @click="$emit('pull-now', false)"
+                  :disabled="syncing || gitPulling"
+                  title="Run git pull --ff-only in this local folder, then rescan all folders and markdown files"
+                  @click="$emit('git-pull-sync')"
                 >
-                  {{ syncing ? 'Pulling…' : 'Pull Latest from Repo' }}
+                  {{ gitPulling ? 'Running git pull…' : syncing ? 'Rescanning…' : 'Git Pull & Sync' }}
                 </button>
                 <button
                   type="button"
                   class="glass-btn"
-                  :disabled="syncing"
-                  title="Re-read all markdown files from the local repository"
+                  :class="{ 'glass-btn-gold': !(adapter === 'dev-bridge' && gitInfo?.isGitRepo) }"
+                  :disabled="syncing || gitPulling"
+                  @click="$emit('pull-now', false)"
+                >
+                  {{ syncing ? 'Scanning…' : 'Rescan Disk Files' }}
+                </button>
+                <button
+                  type="button"
+                  class="glass-btn"
+                  :disabled="syncing || gitPulling"
+                  title="Re-read all markdown files from the local folder on disk"
                   @click="$emit('pull-now', true)"
                 >
                   Force Refresh All
@@ -267,7 +305,10 @@ const props = defineProps({
   devBridge: { type: Object, default: () => ({ available: false, repoName: '', repoPath: '', homeDir: '' }) },
   browseFn: { type: Function, default: null },
   syncing: { type: Boolean, default: false },
+  gitPulling: { type: Boolean, default: false },
+  gitInfo: { type: Object, default: () => ({ isGitRepo: false, branch: '', commit: '' }) },
   lastSyncedAt: { type: String, default: null },
+  lastSummary: { type: Object, default: null },
   errorMessage: { type: String, default: '' },
   autoRefreshOnFocus: { type: Boolean, default: false }
 });
@@ -278,6 +319,7 @@ const emit = defineEmits([
   'select-folder',
   'reconnect-folder',
   'unlink-folder',
+  'git-pull-sync',
   'pull-now',
   'toggle-autorefresh'
 ]);
@@ -608,6 +650,57 @@ const formattedLastSync = computed(() => {
 
 .last-sync-row strong {
   color: var(--ink-secondary);
+}
+
+.scan-stats {
+  color: var(--ink-muted);
+}
+
+.skipped-box {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  background: var(--vellum-recessed);
+  border: 1px solid var(--glass-divider);
+  border-radius: var(--radius-xs);
+  padding: 6px 9px;
+}
+
+.skipped-box summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--status-dirty);
+}
+
+.skipped-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 110px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.skipped-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.skipped-list code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skipped-reason {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  flex: 0 0 auto;
 }
 
 .sync-warning {

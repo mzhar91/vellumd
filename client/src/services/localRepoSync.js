@@ -1,8 +1,8 @@
 import { browserStorage, normalizeRelativePath } from './browserStorage.js';
 
 const MAX_SYNC_BYTES = 2 * 1024 * 1024;
-const MAX_DEPTH = 10;
-const MAX_FILES = 1000;
+const MAX_DEPTH = 15;
+const MAX_FILES = 5000;
 const CLOCK_SKEW_MS = 1000;
 const BRIDGE_BASE = '/__vellum_local_repo';
 const BRIDGE_HEADER = { 'X-Requested-With': 'Vellum-MD' };
@@ -11,9 +11,7 @@ const IGNORED_DIRS = new Set([
   '.git',
   'node_modules',
   'dist',
-  'build',
   'coverage',
-  'vendor',
   '__pycache__'
 ]);
 
@@ -120,6 +118,7 @@ export async function pickLocalRepoDirectoryReadOnly() {
 
 async function scanDirectoryHandle(rootHandle) {
   const files = new Map();
+  const folders = new Set();
   let count = 0;
 
   async function walk(dirHandle, prefix, depth) {
@@ -131,7 +130,13 @@ async function scanDirectoryHandle(rootHandle) {
       if (entry.kind === 'directory') {
         if (IGNORED_DIRS.has(name)) continue;
         const childPrefix = prefix ? `${prefix}/${name}` : name;
-        await walk(entry, childPrefix, depth + 1);
+        try {
+          const { relPath } = normalizeRelativePath(childPrefix, { expectFile: false });
+          folders.add(relPath);
+          await walk(entry, relPath, depth + 1);
+        } catch {
+          continue;
+        }
       } else if (entry.kind === 'file' && /\.(md|markdown)$/i.test(name)) {
         const candidatePath = prefix ? `${prefix}/${name}` : name;
         let normalized;
@@ -155,7 +160,7 @@ async function scanDirectoryHandle(rootHandle) {
   }
 
   await walk(rootHandle, '', 0);
-  return files;
+  return { files, folders, skippedItems: [] };
 }
 
 async function readHandleText(entry) {
@@ -207,26 +212,65 @@ export async function browseLocalDirectories(targetDir = '') {
   return bridgeGet(`/browse${suffix}`);
 }
 
+export async function getLocalRepoGitInfo(targetDir = '') {
+  if (!targetDir) return { isGitRepo: false };
+  try {
+    const q = new URLSearchParams({ dir: targetDir });
+    return await bridgeGet(`/git-info?${q.toString()}`);
+  } catch {
+    return { isGitRepo: false };
+  }
+}
+
+export async function runLocalRepoGitPull(targetDir = '') {
+  const q = new URLSearchParams();
+  if (targetDir) q.set('dir', targetDir);
+  const suffix = q.toString() ? `?${q.toString()}` : '';
+  const res = await fetch(`${BRIDGE_BASE}/git-pull${suffix}`, {
+    method: 'POST',
+    headers: BRIDGE_HEADER,
+    credentials: 'same-origin',
+    cache: 'no-store'
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `git pull failed (${res.status})`);
+  }
+  return data;
+}
+
 async function scanDevBridge(dirPath = '') {
   const q = new URLSearchParams();
   if (dirPath) q.set('dir', dirPath);
   const suffix = q.toString() ? `?${q.toString()}` : '';
   const data = await bridgeGet(`/list${suffix}`);
-  const map = new Map();
+  const files = new Map();
+  const folders = new Set();
+  const skippedItems = Array.isArray(data.skipped) ? [...data.skipped] : [];
+
+  for (const folderPath of data.folders || []) {
+    try {
+      const { relPath } = normalizeRelativePath(folderPath, { expectFile: false });
+      folders.add(relPath);
+    } catch {
+      if (skippedItems.length < 50) skippedItems.push({ path: folderPath, reason: 'invalid-folder-name' });
+    }
+  }
+
   for (const item of data.files || []) {
     try {
       const { relPath } = normalizeRelativePath(item.path, { expectFile: true });
-      map.set(relPath, {
+      files.set(relPath, {
         relPath,
         name: item.name,
         size: item.size,
         updatedAt: item.updatedAt
       });
     } catch {
-      // Skip non-matching entries
+      if (skippedItems.length < 50) skippedItems.push({ path: item.path, reason: 'invalid-file-name' });
     }
   }
-  return map;
+  return { files, folders, skippedItems };
 }
 
 async function readDevBridgeText(relPath, dirPath = '') {
@@ -262,39 +306,68 @@ export async function pullFromLocalRepo({
     }
   }
 
-  const diskFiles = useHandle ? await scanDirectoryHandle(dirHandle) : await scanDevBridge(bridgeDir);
+  const { files: diskFiles, folders: diskFolders, skippedItems = [] } = useHandle
+    ? await scanDirectoryHandle(dirHandle)
+    : await scanDevBridge(bridgeDir);
   const readDisk = useHandle
     ? (entry) => readHandleText(entry)
     : (entry) => readDevBridgeText(entry.relPath, bridgeDir);
 
   const localEntries = await browserStorage.getAllEntries();
   const browserFiles = new Map(localEntries.filter((e) => e.type === 'file').map((e) => [e.path, e]));
+  const browserFolders = new Set(localEntries.filter((e) => e.type === 'folder').map((e) => e.path));
 
+  let foldersAdded = 0;
   let added = 0;
   let updated = 0;
   let unchanged = 0;
+  let skipped = 0;
+
+  // Ensure all subfolders (including newly added or empty nested subfolders) appear in workspace
+  const nowIso = new Date().toISOString();
+  for (const folderPath of diskFolders) {
+    if (!browserFolders.has(folderPath)) {
+      try {
+        const created = await browserStorage.upsertSyncedFolder(folderPath, nowIso);
+        if (created) foldersAdded++;
+        browserFolders.add(folderPath);
+      } catch {
+        skipped++;
+      }
+    }
+  }
 
   for (const [relPath, disk] of diskFiles.entries()) {
     const existing = browserFiles.get(relPath);
     const diskMs = Date.parse(disk.updatedAt || 0);
     const localMs = existing ? Date.parse(existing.updatedAt || 0) : 0;
 
-    if (!existing) {
-      const content = await readDisk(disk);
-      if (typeof content !== 'string' || content.includes('\0')) continue;
-      await browserStorage.upsertSyncedFile(relPath, content, disk.updatedAt);
-      added++;
-    } else if (force || diskMs > localMs + CLOCK_SKEW_MS || existing.size !== disk.size) {
-      const content = await readDisk(disk);
-      if (typeof content !== 'string' || content.includes('\0')) continue;
-      if (content !== existing.content || force) {
+    try {
+      if (!existing) {
+        const content = await readDisk(disk);
+        if (typeof content !== 'string' || content.includes('\0')) {
+          skipped++;
+          continue;
+        }
         await browserStorage.upsertSyncedFile(relPath, content, disk.updatedAt);
-        updated++;
+        added++;
+      } else if (force || diskMs > localMs + CLOCK_SKEW_MS || existing.size !== disk.size) {
+        const content = await readDisk(disk);
+        if (typeof content !== 'string' || content.includes('\0')) {
+          skipped++;
+          continue;
+        }
+        if (content !== existing.content || force) {
+          await browserStorage.upsertSyncedFile(relPath, content, disk.updatedAt);
+          updated++;
+        } else {
+          unchanged++;
+        }
       } else {
         unchanged++;
       }
-    } else {
-      unchanged++;
+    } catch {
+      skipped++;
     }
   }
 
@@ -302,10 +375,14 @@ export async function pullFromLocalRepo({
   await browserStorage.setMeta(META_LAST_SYNC_KEY, syncedAt);
 
   return {
+    foldersAdded,
     added,
     updated,
     unchanged,
+    skipped,
+    skippedItems,
     totalScanned: diskFiles.size,
+    totalFolders: diskFolders.size,
     syncedAt
   };
 }

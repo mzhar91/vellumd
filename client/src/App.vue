@@ -16,6 +16,8 @@
       :toc-open="tocOpen"
       :drive-connected="driveSync.connected.value"
       :drive-syncing="driveSync.syncing.value"
+      :github-connected="githubSync.connected.value"
+      :github-syncing="githubSync.syncing.value"
       :local-repo-available="localRepoSync.isLocal"
       :local-repo-connected="localRepoSync.connected.value"
       :local-repo-syncing="localRepoSync.syncing.value"
@@ -25,9 +27,11 @@
       @toggle-toc="tocOpen = !tocOpen"
       @toggle-autosave="toggleAutoSave"
       @open-search="searchOpen = true"
+      @open-github-sync="githubModalOpen = true"
       @open-local-sync="localSyncModalOpen = true"
       @open-drive-sync="driveModalOpen = true"
       @open-updates="updateModalOpen = true"
+      @open-reset="resetModalOpen = true"
       @save="editor.saveNow()"
       @import-file="triggerFilePicker('')"
       @export-md="handleExportMarkdown"
@@ -162,6 +166,32 @@
       @confirm="confirmDialog"
     />
 
+    <GitHubRepoSyncModal
+      :open="githubModalOpen"
+      :connected="githubSync.connected.value"
+      :config="githubSync.config.value"
+      :token="githubSync.token.value"
+      :remember-token="githubSync.rememberToken.value"
+      :repo-label="githubSync.repoLabel.value"
+      :syncing="githubSync.syncing.value"
+      :progress="githubSync.progress.value"
+      :last-synced-at="githubSync.lastSyncedAt.value"
+      :last-summary="githubSync.lastSummary.value"
+      :error-message="githubSync.lastError.value"
+      @close="githubModalOpen = false"
+      @connect="githubSync.connectAndPull"
+      @pull-now="(force) => githubSync.pullNow({ force })"
+      @toggle-clean-sync="githubSync.updateCleanSync"
+      @disconnect="githubSync.disconnect"
+    />
+
+    <ResetWorkspaceModal
+      :open="resetModalOpen"
+      :busy="resetBusy"
+      @cancel="resetModalOpen = false"
+      @confirm="handleResetWorkspace"
+    />
+
     <LocalRepoSyncModal
       v-if="localRepoSync.isLocal"
       :open="localSyncModalOpen"
@@ -173,7 +203,10 @@
       :dev-bridge="localRepoSync.devBridge.value"
       :browse-fn="localRepoSync.browseFolder"
       :syncing="localRepoSync.syncing.value"
+      :git-pulling="localRepoSync.gitPulling.value"
+      :git-info="localRepoSync.gitInfo.value"
       :last-synced-at="localRepoSync.lastSyncedAt.value"
+      :last-summary="localRepoSync.lastSummary.value"
       :error-message="localRepoSync.lastError.value"
       :auto-refresh-on-focus="localRepoSync.autoRefreshOnFocus.value"
       @close="localSyncModalOpen = false"
@@ -181,6 +214,7 @@
       @select-folder="localRepoSync.selectFolderAndPull"
       @reconnect-folder="localRepoSync.reconnectSavedFolder"
       @unlink-folder="localRepoSync.disconnectFolder"
+      @git-pull-sync="localRepoSync.gitPullAndSync"
       @pull-now="(force) => localRepoSync.pullNow({ force })"
       @toggle-autorefresh="localRepoSync.toggleAutoRefresh"
     />
@@ -238,6 +272,8 @@ import TocSidebar from './components/TocSidebar.vue';
 import SearchModal from './components/SearchModal.vue';
 import DialogModal from './components/DialogModal.vue';
 import DriveSyncModal from './components/DriveSyncModal.vue';
+import GitHubRepoSyncModal from './components/GitHubRepoSyncModal.vue';
+import ResetWorkspaceModal from './components/ResetWorkspaceModal.vue';
 import LocalRepoSyncModal from './components/LocalRepoSyncModal.vue';
 import AppUpdateModal from './components/AppUpdateModal.vue';
 import MermaidZoomModal from './components/MermaidZoomModal.vue';
@@ -246,8 +282,10 @@ import ToastContainer from './components/ToastContainer.vue';
 import { useWorkspace } from './composables/useWorkspace.js';
 import { useEditor } from './composables/useEditor.js';
 import { useDriveSync } from './composables/useDriveSync.js';
+import { useGitHubRepoSync } from './composables/useGitHubRepoSync.js';
 import { useLocalRepoSync } from './composables/useLocalRepoSync.js';
 import { useAppUpdater } from './composables/useAppUpdater.js';
+import { browserStorage } from './services/browserStorage.js';
 import { renderMarkdown } from './services/markdown.js';
 import { exportDocumentAsHtml, exportDocumentAsMarkdown } from './services/exporter.js';
 
@@ -255,6 +293,9 @@ const viewMode = ref('split');
 const sidebarOpen = ref(true);
 const tocOpen = ref(true);
 const searchOpen = ref(false);
+const githubModalOpen = ref(false);
+const resetModalOpen = ref(false);
+const resetBusy = ref(false);
 const driveModalOpen = ref(false);
 const localSyncModalOpen = ref(false);
 const updateModalOpen = ref(false);
@@ -327,12 +368,38 @@ driveSync = useDriveSync({
   onWorkspaceSynced: reloadAfterExternalSync
 });
 
+const githubSync = useGitHubRepoSync({
+  notify,
+  onWorkspaceSynced: reloadAfterExternalSync
+});
+
 localRepoSync = useLocalRepoSync({
   notify,
   onWorkspaceSynced: reloadAfterExternalSync
 });
 
 const appUpdater = useAppUpdater({ notify });
+
+async function handleResetWorkspace({ includeStarter = false } = {}) {
+  if (resetBusy.value) return;
+  resetBusy.value = true;
+  try {
+    workspace.closeAllTabs();
+    await browserStorage.resetWorkspace({ includeStarter });
+    githubSync.disconnect({ clearStorage: true });
+    await localRepoSync.disconnectFolder({ silent: true });
+    await workspace.refreshTree({ openFirstIfEmpty: includeStarter });
+    resetModalOpen.value = false;
+    notify(
+      includeStarter ? 'Workspace reset with starter guides' : 'Workspace reset — starting fresh',
+      'success'
+    );
+  } catch (err) {
+    notify(err?.message || 'Failed to reset workspace', 'error');
+  } finally {
+    resetBusy.value = false;
+  }
+}
 
 const rendered = computed(() => renderMarkdown(editor.draftContent.value));
 
@@ -746,6 +813,7 @@ onMounted(() => {
   }
   workspace.refreshTree({ openFirstIfEmpty: true, restoreSavedTabs: true });
   driveSync.init();
+  githubSync.init();
   localRepoSync.init();
   setTimeout(() => appUpdater.checkForUpdates({ silent: true }), 2500);
 });
